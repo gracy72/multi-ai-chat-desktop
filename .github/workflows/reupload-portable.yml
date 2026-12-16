@@ -1,0 +1,53 @@
+# Manual helper: copies the windows-portable artifact of an earlier run to an
+# existing release under a .bin name with Content-Type: application/octet-stream
+# (some corporate proxies block application/zip downloads).
+
+name: Reupload portable asset (octet-stream)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Run ID that produced the windows-portable artifact
+        required: true
+        default: "49766502435"
+      tag:
+        description: Release tag to attach the asset to
+        required: true
+        default: v1.9.8-deepseek.1
+      asset_name:
+        description: Name of the uploaded asset (use .bin extension)
+        required: true
+        default: Multi-AI-Chat-Desktop-1.9.8-deepseek.1-windows-portable.bin
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  reupload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          run-id: ${{ inputs.run_id }}
+          name: windows-portable
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: dl
+
+      - name: Upload to release with octet-stream content type
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          ASSET_NAME: ${{ inputs.asset_name }}
+        run: |
+          set -euo pipefail
+          file="$(find dl -type f -name '*.zip' | head -1)"
+          echo "Uploading $file as $ASSET_NAME"
+          release_id="$(gh api "repos/${{ github.repository }}/releases/tags/$TAG" --jq .id)"
+          curl -sS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Content-Type: application/octet-stream" \
+            --data-binary @"$file" \
+            "https://uploads.github.com/repos/${{ github.repository }}/releases/$release_id/assets?name=$ASSET_NAME"
