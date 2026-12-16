@@ -41,11 +41,18 @@ jobs:
           zipfile="$(find dl -type f -name '*.zip' | head -1)"
           echo "zip: $zipfile"
           test -n "$zipfile"
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "Multi-AI Portable $TAG" --prerelease \
-              --notes "Multi-AI Portable $TAG — fork of multi-ai-chat-desktop with portable data layout, DeepSeek provider, 5-phase cross-review mode and TXT export. Unzip and run the EXE next to the PORTABLE marker."
+          api="https://api.github.com/repos/${{ github.repository }}"
+          code="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" "$api/releases/tags/$TAG")"
+          if [ "$code" = "404" ]; then
+            curl -sS -f -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Content-Type: application/json" \
+              -d "$(jq -n --arg tag "$TAG" --arg title "Multi-AI Portable $TAG" \
+                    --arg notes "Multi-AI Portable $TAG — fork of multi-ai-chat-desktop with portable data layout, DeepSeek provider, 5-phase cross-review mode and TXT export. Unzip and run the EXE next to the PORTABLE marker." \
+                    '{tag_name: $tag, name: $title, body: $notes, prerelease: true, draft: false}')" \
+              "$api/releases" > /dev/null
           fi
-          release_id="$(gh api "repos/${{ github.repository }}/releases/tags/$TAG" --jq .id)"
+          release_id="$(curl -sS -H "Authorization: Bearer $GH_TOKEN" "$api/releases/tags/$TAG" | jq -r .id)"
           name="$(basename "$zipfile")"
           curl -sS -f -X POST \
             -H "Authorization: Bearer $GH_TOKEN" \
