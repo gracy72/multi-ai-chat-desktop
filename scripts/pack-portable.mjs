@@ -6,19 +6,30 @@ import process from 'node:process';
 
 const DEFAULT_INPUT = path.join('src-tauri', 'target', 'release');
 const DEFAULT_OUT_DIR = path.join('dist', 'portable');
-const README_PORTABLE = `Multi-AI Chat Desktop portable build
+const README_PORTABLE = `Multi-AI Chat Portable (fork of Multi-AI Chat Desktop)
 
 Unzip this folder and run the .exe directly.
+Keep the PORTABLE marker file next to the .exe.
 
 Requirements:
 - Windows 10/11.
 - Microsoft Edge WebView2 Evergreen Runtime must be installed. Download it from:
   https://developer.microsoft.com/microsoft-edge/webview2/
 
-Portable notes:
-- Keep the PORTABLE marker file next to the .exe.
-- Portable mode hides the in-app update controls. Download newer releases manually from:
-  https://github.com/TED-H-com/multi-ai-chat-desktop/releases/latest
+Portable data layout (created next to the .exe while PORTABLE exists):
+- settings/            settings.json and session-checkpoint.json
+- profiles/<provider>/ isolated browser profiles with sign-in cookies
+                       (chatgpt, claude, gemini, grok, deepseek) plus profiles/_app
+                       for the control window
+- conversations/       opt-in snapshots under conversations/snapshots/
+- adapters/            cached adapter JSON files
+
+WARNING: profiles/ holds live sign-in cookies and session data for every provider.
+Never share, upload or commit this folder. Copy it only to a machine you trust;
+delete the provider subfolder to sign out everywhere.
+
+Portable mode hides the in-app update controls. Download newer releases manually from:
+https://github.com/TED-H-com/multi-ai-chat-desktop/releases/latest
 `;
 
 function parseArgs(argv) {

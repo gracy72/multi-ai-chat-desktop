@@ -34,20 +34,20 @@ describe('settings persistence', () => {
       chatgpt: 'center',
       claude: 'chip',
       grok: 'side',
-      meta: 'chip',
+      deepseek: 'chip',
     };
 
-    const result = applyStandbyProviderToLiveSettings('meta', 'grok', live.openProviders, live.presentation);
+    const result = applyStandbyProviderToLiveSettings('deepseek', 'grok', live.openProviders, live.presentation);
 
     expect(result.openProviders).toEqual(['chatgpt', 'claude']);
     expect(result.presentation).toEqual({
       ...live.presentation,
-      meta: 'side',
+      deepseek: 'side',
       grok: 'chip',
     });
     expect(result.presentation.chatgpt).toBe('center');
     expect(live.openProviders).toEqual(['chatgpt', 'claude', 'grok']);
-    expect(live.presentation.meta).toBe('chip');
+    expect(live.presentation.deepseek).toBe('chip');
   });
 
   it('preserves live provider state when the standby provider is unchanged', () => {
@@ -55,7 +55,7 @@ describe('settings persistence', () => {
     live.openProviders = ['chatgpt'];
     live.presentation = { ...live.presentation, chatgpt: 'center' };
 
-    const result = applyStandbyProviderToLiveSettings('meta', 'meta', live.openProviders, live.presentation);
+    const result = applyStandbyProviderToLiveSettings('deepseek', 'deepseek', live.openProviders, live.presentation);
 
     expect(result).toEqual({ openProviders: live.openProviders, presentation: live.presentation });
     expect(result.openProviders).not.toBe(live.openProviders);

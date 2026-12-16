@@ -3,6 +3,7 @@ import {
   DEFAULT_CODING_ROLES,
   DEFAULT_CONSULT_ROLES,
   DEFAULT_DEBATE_ROLES,
+  DEFAULT_EXPERT_REVIEW_ROLES,
   DEFAULT_ROUNDTABLE_ROLES,
 } from '../../shared/constants';
 
@@ -16,5 +17,6 @@ export function defaultRolesForMode(mode: SerialMode): ModeRoles {
   if (mode === 'debate') return { ...DEFAULT_DEBATE_ROLES };
   if (mode === 'consult') return { ...DEFAULT_CONSULT_ROLES };
   if (mode === 'coding') return { ...DEFAULT_CODING_ROLES };
+  if (mode === 'expertreview') return { ...DEFAULT_EXPERT_REVIEW_ROLES };
   return { ...DEFAULT_ROUNDTABLE_ROLES };
 }

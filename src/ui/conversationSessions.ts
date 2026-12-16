@@ -6,7 +6,7 @@ export const MAX_CONVERSATION_SESSIONS = 30;
 export const MAX_CONVERSATION_SESSION_TITLE_LENGTH = 48;
 export const DEFAULT_CONVERSATION_SESSION_TITLE = 'New conversation';
 
-const CHAT_MODES = new Set<ChatMode>(['free', 'debate', 'consult', 'coding', 'roundtable']);
+const CHAT_MODES = new Set<ChatMode>(['free', 'debate', 'consult', 'coding', 'roundtable', 'expertreview']);
 
 export interface ConversationSessionMessage {
   id: string;

@@ -253,19 +253,19 @@ describe('debug bundle builder', () => {
     expect(debugBundleFilename(new Date('2026-07-05T01:02:03Z'))).toBe('multi-ai-chat-debug-2026-07-05-01-02-03.txt');
   });
 
-  it('includes Meta AI status and adapter version in the debug bundle', () => {
+  it('includes DeepSeek status and adapter version in the debug bundle', () => {
     const events: EventLogEvent[] = [
       {
         ts: 1,
-        provider: 'meta',
+        provider: 'deepseek',
         kind: 'adapter-notice',
-        summary: 'Meta AI adapter update v1',
+        summary: 'DeepSeek adapter update v1',
         detail: { adapterVersion: 1, schemaVersion: 1 },
       },
     ];
     const bundle = baseBundle({
       providerStates: {
-        meta: state('meta', { login: 'logged_out', adapter: 'broken' }),
+        deepseek: state('deepseek', { login: 'logged_out', adapter: 'broken' }),
       },
       events,
     });
@@ -278,14 +278,14 @@ describe('debug bundle builder', () => {
       }>;
       eventLog: string;
     };
-    const meta = parsed.providers.find((provider) => provider.provider === 'meta');
+    const meta = parsed.providers.find((provider) => provider.provider === 'deepseek');
 
     expect(meta).toMatchObject({
-      provider: 'meta',
-      name: 'Meta AI',
+      provider: 'deepseek',
+      name: 'DeepSeek',
       status: { adapter: 'broken', login: 'logged_out' },
       adapterVersion: 1,
     });
-    expect(parsed.eventLog).toContain('[Meta AI]');
+    expect(parsed.eventLog).toContain('[DeepSeek]');
   });
 });

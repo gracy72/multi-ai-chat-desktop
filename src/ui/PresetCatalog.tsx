@@ -1,5 +1,5 @@
 import type { AIProvider, ChatMode, ProviderState, WorkflowPresetId } from '../../shared/types';
-import { DEFAULT_FREE_TARGET_PROVIDERS } from '../../shared/constants';
+import { DEFAULT_FREE_TARGET_PROVIDERS, expertReviewParticipants } from '../../shared/constants';
 import { formatI18n, t } from '../i18n/t';
 import type { Locale } from '../i18n/resolve';
 import { isSendable } from '../workflow/sendability';
@@ -15,6 +15,7 @@ export function PresetCatalog({
   states,
   modeRoles,
   activeProviders,
+  excludedReviewer,
   disabled = false,
   detailsPresetId,
   layout = 'wide',
@@ -27,6 +28,7 @@ export function PresetCatalog({
   states?: Record<AIProvider, ProviderState>;
   modeRoles?: ModeRoleAssignments;
   activeProviders?: readonly AIProvider[];
+  excludedReviewer?: AIProvider | null;
   disabled?: boolean;
   detailsPresetId?: WorkflowPresetId;
   layout?: 'wide' | 'sidebar';
@@ -44,6 +46,7 @@ export function PresetCatalog({
         states,
         modeRoles,
         activeProviders,
+        excludedReviewer,
         disabled,
         compact: layout === 'sidebar',
         className:
@@ -76,6 +79,7 @@ function renderPresetGrid({
   states,
   modeRoles,
   activeProviders,
+  excludedReviewer,
   disabled,
   className,
   compact = false,
@@ -88,6 +92,7 @@ function renderPresetGrid({
   states?: Record<AIProvider, ProviderState>;
   modeRoles?: ModeRoleAssignments;
   activeProviders?: readonly AIProvider[];
+  excludedReviewer?: AIProvider | null;
   disabled: boolean;
   className: string;
   compact?: boolean;
@@ -99,7 +104,7 @@ function renderPresetGrid({
       {presets.map((preset) => {
         const selected = activePresetId === preset.id;
         const displayName = t(preset.displayNameKey, locale);
-        const readiness = states ? presetReadiness(preset, states, locale, modeRoles, activeProviders) : undefined;
+        const readiness = states ? presetReadiness(preset, states, locale, modeRoles, activeProviders, excludedReviewer) : undefined;
         return (
           <button
             key={`${keyPrefix}-${preset.id}`}
@@ -139,9 +144,19 @@ function presetReadiness(
   locale: Locale,
   modeRoles?: ModeRoleAssignments,
   activeProviders?: readonly AIProvider[],
+  excludedReviewer?: AIProvider | null,
 ): { label: string; ready: boolean } {
   const roles = defaultRolesForPreset(preset.graphId, preset.id, modeRoles);
-  const required = roles ? ([...new Set(Object.values(roles))] as AIProvider[]) : preset.requiredProviders;
+  const roleProviders = roles ? ([...new Set(Object.values(roles))] as AIProvider[]) : preset.requiredProviders;
+  const required =
+    preset.graphId === 'expertreview'
+      ? [
+          ...new Set([
+            ...roleProviders,
+            ...expertReviewParticipants(activeProviders ?? DEFAULT_FREE_TARGET_PROVIDERS, excludedReviewer),
+          ]),
+        ]
+      : roleProviders;
   if (required.length === 0) {
     const providers = activeProviders ?? DEFAULT_FREE_TARGET_PROVIDERS;
     const readyCount = providers.filter((provider) => isSendable(states[provider])).length;

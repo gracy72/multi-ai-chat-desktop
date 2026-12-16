@@ -271,7 +271,7 @@ describe('workflow engine', () => {
     { mode: 'roundtable' },
     { mode: 'free', presetId: 'brainstorm' },
   ] as const)('blocks standby roles before any send despite stale Ready state: %j', async (workflow) => {
-    vi.mocked(host.connections.get).mockResolvedValue([...providers, 'meta' as const].map((provider) => state(provider)));
+    vi.mocked(host.connections.get).mockResolvedValue([...providers, 'deepseek' as const].map((provider) => state(provider)));
     vi.mocked(host.provider.send).mockImplementation(async (provider) => {
       publishBridgeMessage(done(provider, `${provider}-answer`));
     });
@@ -302,7 +302,7 @@ describe('workflow engine', () => {
       activeProviders,
     })).resolves.toEqual({ ok: true });
 
-    const expected = Object.values(DEFAULT_DEBATE_ROLES).map((provider) => provider === standbyProvider ? 'meta' : provider);
+    const expected = Object.values(DEFAULT_DEBATE_ROLES).map((provider) => provider === standbyProvider ? 'deepseek' : provider);
     expect(vi.mocked(host.provider.send).mock.calls.map(([provider]) => provider)).toEqual(expected);
     expect(new Set(expected)).toEqual(new Set(activeProviders));
   });
@@ -313,7 +313,7 @@ describe('workflow engine', () => {
     const settings = normalizeSettings({ standbyProvider });
     const activeProviders = activeProvidersForStandby(standbyProvider);
     // Include a stale Ready standby to prove the saved lineup controls every send.
-    vi.mocked(host.connections.get).mockResolvedValue([...providers, 'meta' as const].map((provider) => state(provider)));
+    vi.mocked(host.connections.get).mockResolvedValue([...providers, 'deepseek' as const].map((provider) => state(provider)));
     vi.mocked(host.provider.send).mockImplementation(async (provider) => {
       publishBridgeMessage(done(provider, `${provider}-answer`));
     });
@@ -338,7 +338,7 @@ describe('workflow engine', () => {
           : Array.from({ length: BRAINSTORM_ROUND_COUNT }, (_, round) =>
             roundtableSeats.map((_, seat) => roundtableSeats[(round + seat) % 4]),
           ).flat();
-    const expected = baseline.map((provider) => provider === standbyProvider ? 'meta' : provider);
+    const expected = baseline.map((provider) => provider === standbyProvider ? 'deepseek' : provider);
     expect(vi.mocked(host.provider.send).mock.calls.map(([provider]) => provider)).toEqual(expected);
     expect(new Set(expected)).toEqual(new Set(activeProviders));
     expect(getLastSnapshot()?.roleMap).toEqual(roles);
@@ -369,7 +369,7 @@ describe('workflow engine', () => {
   });
 
   it('drops an explicitly selected standby provider even when stale state says it is sendable', async () => {
-    const activeProviders: AIProvider[] = ['chatgpt', 'claude', 'gemini', 'meta'];
+    const activeProviders: AIProvider[] = ['chatgpt', 'claude', 'gemini', 'deepseek'];
     vi.mocked(host.connections.get).mockResolvedValue([
       ...activeProviders.map((provider) => state(provider)),
       state('grok'),
@@ -381,15 +381,15 @@ describe('workflow engine', () => {
     await expect(runWorkflow({
       text: 'standby filter',
       mode: 'free',
-      targets: ['grok', 'meta'],
+      targets: ['grok', 'deepseek'],
       activeProviders,
     })).resolves.toEqual({ ok: true });
 
-    expect(vi.mocked(host.provider.send).mock.calls.map(([provider]) => provider)).toEqual(['meta']);
+    expect(vi.mocked(host.provider.send).mock.calls.map(([provider]) => provider)).toEqual(['deepseek']);
   });
 
-  it('uses the caller active lineup when Meta AI replaces a default free target', async () => {
-    const activeProviders: AIProvider[] = ['chatgpt', 'claude', 'gemini', 'meta'];
+  it('uses the caller active lineup when DeepSeek replaces a default free target', async () => {
+    const activeProviders: AIProvider[] = ['chatgpt', 'claude', 'gemini', 'deepseek'];
     vi.mocked(host.connections.get).mockResolvedValue([
       ...activeProviders.map((provider) => state(provider)),
       state('grok', false),

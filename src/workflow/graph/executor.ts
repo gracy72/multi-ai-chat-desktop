@@ -49,6 +49,7 @@ interface ExecutionContext {
   conversationContext?: string;
   roles: Map<string, AIProvider>;
   targets: AIProvider[];
+  excludedReviewer?: AIProvider;
   outputs: Map<NodeId, StepOutput>;
   aggregates: Map<string, string>;
   histories: Map<string, HistoryItem[]>;
@@ -163,6 +164,7 @@ function createExecutionContext(graph: WorkflowGraph, params: ExecuteGraphParams
     conversationContext: params.context,
     roles: resolveGraphRoles(graph, params.roles),
     targets: params.targets ?? [],
+    excludedReviewer: params.excludedReviewer,
     outputs: new Map(),
     aggregates: new Map(),
     histories: new Map(),
@@ -371,7 +373,14 @@ function prepareFanoutNode(nodeId: NodeId, node: FanoutNode, context: ExecutionC
           }),
         ),
       );
-      const text = settled.map((result) => result.output?.text ?? '').join('\n');
+      const text = settled
+        .map((result, index) => {
+          const body = result.output?.text ?? '';
+          if (!node.named) return body;
+          const missing = formatI18n(t('workflowStatus.noResponse', context.locale), {});
+          return `【${AI_PROVIDERS[providers[index]].name}】\n${body.trim() ? body : missing}`;
+        })
+        .join(node.named ? '\n\n' : '\n');
       return { nodeId, output: { text }, aggregate: { name: node.output, text } };
     },
   };
@@ -498,6 +507,7 @@ function renderPromptArg(promptArg: PromptArg, context: ExecutionContext): Rende
   if (promptArg.kind === 'aggregate') return context.aggregates.get(promptArg.name) ?? '';
   if (promptArg.kind === 'providerName') return AI_PROVIDERS[resolveProviderRef(promptArg.provider, context)].name;
   if (promptArg.kind === 'history') return context.histories.get(promptArg.name) ?? [];
+  if (promptArg.kind === 'excludedReviewer') return context.excludedReviewer ? AI_PROVIDERS[context.excludedReviewer].name : '';
   if (promptArg.kind === 'literal') return promptArg.value;
   return String(context.loopValues.get(promptArg.name) ?? '');
 }

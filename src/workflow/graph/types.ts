@@ -79,6 +79,7 @@ export interface FanoutNode {
   output: string;
   join: 'all';
   errorPolicy: 'fail' | 'swallow';
+  named?: boolean;
 }
 
 export interface AggregateNode {
@@ -125,6 +126,7 @@ export type PromptArg =
   | { kind: 'providerName'; provider: ProviderRef }
   | { kind: 'history'; name: string }
   | { kind: 'loop'; name: string }
+  | { kind: 'excludedReviewer' }
   | { kind: 'literal'; value: string | number };
 
 export type TextRef =
@@ -155,6 +157,7 @@ export interface ExecuteGraphParams {
   context?: string;
   roles?: ModeRoles | Partial<Record<RoleKey, AIProvider>>;
   targets?: AIProvider[];
+  excludedReviewer?: AIProvider;
   checkpoints?: boolean;
   locale?: Locale;
   responseLanguagePolicy?: ResponseLanguagePolicy;

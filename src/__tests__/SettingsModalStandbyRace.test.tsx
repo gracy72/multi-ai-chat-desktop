@@ -74,7 +74,7 @@ describe('SettingsModal standby save ordering', () => {
     let finishSwap!: () => void;
     const write = vi.spyOn(host.settings, 'set').mockReturnValue(new Promise<void>((resolve) => { finishSwap = resolve; }));
     const ui = harness(defaultSettings());
-    control(ui.render(), (element) => element.type === 'select' && element.props.value === 'meta')!
+    control(ui.render(), (element) => element.type === 'select' && element.props.value === 'deepseek')!
       .props.onChange!({ target: { value: 'grok' } });
     const tree = ui.render();
     const save = control(tree, (element) => element.type === 'button' && element.props.children === t('settings.save', 'en'))!
@@ -100,7 +100,7 @@ describe('SettingsModal standby save ordering', () => {
     const write = vi.spyOn(host.settings, 'set').mockResolvedValue(undefined).mockReturnValueOnce(swap);
     const ui = harness(defaultSettings());
 
-    control(ui.render(), (element) => element.type === 'select' && element.props.value === 'meta')!
+    control(ui.render(), (element) => element.type === 'select' && element.props.value === 'deepseek')!
       .props.onChange!({ target: { value: 'grok' } });
     const tree = ui.render();
     control(tree, (element) => element.type === 'button' && element.props.children === t('settings.save', 'en'))!
@@ -113,7 +113,7 @@ describe('SettingsModal standby save ordering', () => {
     await vi.waitFor(() => expect(ui.onSaved).toHaveBeenCalledTimes(2));
     const persisted = write.mock.calls.map(([settings]) => settings as AppSettings);
     expect(persisted.map((settings) => settings.standbyProvider)).toEqual(['grok', 'grok']);
-    expect(persisted.map((settings) => settings.presentation.meta)).toEqual(['side', 'side']);
+    expect(persisted.map((settings) => settings.presentation.deepseek)).toEqual(['side', 'side']);
     expect(persisted[1].presentation.grok).toBe('chip');
     expect(persisted[1].language).toBe('ja');
   });
@@ -126,7 +126,7 @@ describe('SettingsModal standby save ordering', () => {
     const swap = new Promise<void>((resolve) => { finishSwap = resolve; });
     const write = vi.spyOn(host.settings, 'set').mockReturnValueOnce(font).mockReturnValueOnce(swap);
     const ui = harness(defaultSettings());
-    control(ui.render(), (element) => element.type === 'select' && element.props.value === 'meta')!
+    control(ui.render(), (element) => element.type === 'select' && element.props.value === 'deepseek')!
       .props.onChange!({ target: { value: 'grok' } });
     control(ui.render(), (element) => element.type === 'input' && element.props.value === '16')!
       .props.onChange!({ target: { value: '18' } });

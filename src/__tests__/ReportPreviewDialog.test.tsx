@@ -25,7 +25,7 @@ function harness(onOpenIssue: () => void | Promise<void>) {
   let cleanup: (() => void) | undefined;
   const onCancel = vi.fn();
   const digest: ReportDigest = {
-    provider: 'meta', displayName: 'Meta AI', adapterVersion: 1, appVersion: '1.8.9',
+    provider: 'deepseek', displayName: 'DeepSeek', adapterVersion: 1, appVersion: '1.8.9',
     path: '/', pageContext: 'unknown', composerHasText: false,
     fields: [], candidates: [], firstMissingField: 'inputSelectors',
   };
@@ -34,7 +34,7 @@ function harness(onOpenIssue: () => void | Promise<void>) {
     vi.mocked(useState).mockImplementationOnce(() => [state, (next) => { state = next; }]);
     vi.mocked(useRef).mockImplementation((initial) => refs[index++] ?? (refs[index - 1] = { current: initial }));
     vi.mocked(useEffect).mockImplementationOnce((effect) => { cleanup = effect() || undefined; });
-    const tree = ReportPreviewDialog({ preview: { provider: 'meta', digest, body: 'Exact preview payload' }, busy, onOpenIssue, onCancel, locale: 'en' });
+    const tree = ReportPreviewDialog({ preview: { provider: 'deepseek', digest, body: 'Exact preview payload' }, busy, onOpenIssue, onCancel, locale: 'en' });
     vi.mocked(useRef).mockRestore();
     vi.mocked(useEffect).mockReset();
     return tree;

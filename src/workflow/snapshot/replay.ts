@@ -130,7 +130,12 @@ export function planReplay(snapshot: ExecutionSnapshot, opts: { replayWithCurren
   return {
     ...basePlan,
     graph: liveGraph,
-    targets: liveGraph.preflight.kind === 'free' ? freeTargets(snapshot) : undefined,
+    targets:
+      liveGraph.preflight.kind === 'free'
+        ? freeTargets(snapshot)
+        : liveGraph.id === 'expertreview'
+          ? expertReviewTargets(snapshot)
+          : undefined,
     question,
   };
 }
@@ -182,6 +187,14 @@ async function replayInputSnapshot(input: ReplayInput): Promise<ExecutionSnapsho
 
 function throwSchemaError(message: string): never {
   throw new SnapshotReplayError('schema', message);
+}
+
+function expertReviewTargets(snapshot: ExecutionSnapshot): AIProvider[] {
+  const providers = snapshot.steps
+    .filter((step) => step.nodeId.startsWith('phase1:'))
+    .map((step) => step.provider)
+    .filter((provider): provider is AIProvider => isAIProvider(provider));
+  return [...new Set(providers)];
 }
 
 function runnableRoles(snapshot: ExecutionSnapshot): Partial<Record<string, AIProvider>> {

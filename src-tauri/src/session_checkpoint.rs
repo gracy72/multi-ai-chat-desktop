@@ -1,15 +1,9 @@
 use std::path::{Path, PathBuf};
 
-use tauri::{AppHandle, Manager};
-
-const SESSION_CHECKPOINT_FILE: &str = "session-checkpoint.json";
+use tauri::AppHandle;
 
 pub(crate) fn session_checkpoint_path(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(session_checkpoint_path_in_dir(
-        &app.path()
-            .app_data_dir()
-            .map_err(|error| error.to_string())?,
-    ))
+    crate::data_paths::session_checkpoint_path(app)
 }
 
 #[tauri::command]
@@ -38,10 +32,6 @@ pub async fn session_checkpoint_clear(
 ) -> Result<(), String> {
     crate::webviews::ensure_control_webview(&webview)?;
     clear_session_checkpoint_at_path(&session_checkpoint_path(&app)?)
-}
-
-fn session_checkpoint_path_in_dir(app_data_dir: &Path) -> PathBuf {
-    app_data_dir.join(SESSION_CHECKPOINT_FILE)
 }
 
 fn save_session_checkpoint_to_path(path: &Path, json: &str) -> Result<(), String> {
@@ -83,7 +73,7 @@ mod tests {
     #[test]
     fn save_load_and_clear_round_trip() {
         let dir = unique_dir("roundtrip");
-        let path = session_checkpoint_path_in_dir(&dir);
+        let path = crate::data_paths::session_checkpoint_path_for(&dir, false);
         let body = r#"{"graphId":"debate","stepIndex":2}"#;
 
         save_session_checkpoint_to_path(&path, body).expect("save checkpoint");
@@ -104,7 +94,7 @@ mod tests {
     #[test]
     fn load_when_absent_returns_none() {
         let dir = unique_dir("missing");
-        let path = session_checkpoint_path_in_dir(&dir);
+        let path = crate::data_paths::session_checkpoint_path_for(&dir, false);
 
         assert_eq!(
             load_session_checkpoint_from_path(&path).expect("load missing checkpoint"),
@@ -115,7 +105,7 @@ mod tests {
     #[test]
     fn clear_when_absent_is_ok() {
         let dir = unique_dir("clear-missing");
-        let path = session_checkpoint_path_in_dir(&dir);
+        let path = crate::data_paths::session_checkpoint_path_for(&dir, false);
 
         clear_session_checkpoint_at_path(&path).expect("clear missing checkpoint");
     }
@@ -123,11 +113,11 @@ mod tests {
     #[test]
     fn store_uses_one_fixed_file_without_caller_supplied_id() {
         let dir = unique_dir("fixed-path");
-        let path = session_checkpoint_path_in_dir(&dir);
+        let path = crate::data_paths::session_checkpoint_path_for(&dir, false);
 
         assert_eq!(
             path.file_name().and_then(|name| name.to_str()),
-            Some(SESSION_CHECKPOINT_FILE)
+            Some("session-checkpoint.json")
         );
         assert_eq!(path.parent(), Some(dir.as_path()));
     }

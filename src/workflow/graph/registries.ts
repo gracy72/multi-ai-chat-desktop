@@ -175,6 +175,41 @@ export const promptBuilders: Record<string, PromptBuilder> = {
   'status.coding.coderV2': (_args, context) => numberedProviderStepStatus(6, 'workflowRole.coding.coderV2', context),
   'status.coding.plannerAcceptance': (_args, context) => numberedProviderStepStatus(7, 'workflowRole.coding.plannerAcceptance', context),
   'status.coding.coderFinal': (_args, context) => numberedProviderStepStatus(8, 'workflowRole.coding.coderFinal', context),
+  'expertreview.analysis': (args, context) =>
+    PROMPTS.expertreview.analysis(arg(args, 0), providerName(context.provider)),
+  'expertreview.review': (args, context) =>
+    PROMPTS.expertreview.review(arg(args, 0), providerName(context.provider), arg(args, 1)),
+  'expertreview.rebuttal': (args, context) =>
+    PROMPTS.expertreview.rebuttal(arg(args, 0), providerName(context.provider), arg(args, 1)),
+  'expertreview.reassess': (args, context) =>
+    PROMPTS.expertreview.reassess(arg(args, 0), providerName(context.provider), arg(args, 1), arg(args, 2)),
+  'expertreview.report': (args, context) =>
+    PROMPTS.expertreview.report(
+      arg(args, 0),
+      arg(args, 1),
+      arg(args, 2),
+      arg(args, 3),
+      arg(args, 4),
+      providerName(context.provider),
+      arg(args, 5),
+    ),
+  'label.expertreview.phase1': (_args, context) => roleLabel('workflowRole.expertreview.phase1', context),
+  'label.expertreview.phase2': (_args, context) => roleLabel('workflowRole.expertreview.phase2', context),
+  'label.expertreview.phase3': (_args, context) => roleLabel('workflowRole.expertreview.phase3', context),
+  'label.expertreview.phase4': (_args, context) => roleLabel('workflowRole.expertreview.phase4', context),
+  'label.expertreview.report': (_args, context) => roleLabel('workflowRole.expertreview.report', context),
+  'status.expertreview.phase': (args, context) => {
+    const base = translate('workflowStatus.expertReviewPhase', context, {
+      phase: numberArg(args, 0),
+      total: 5,
+      providers: targetNames(context),
+    });
+    const excluded = arg(args, 1);
+    return excluded
+      ? `${base} · ${translate('workflowStatus.expertReviewReviewer', context, { provider: excluded })}`
+      : base;
+  },
+  'status.expertreview.report': (_args, context) => providerStepStatus('🧭', 'workflowRole.expertreview.report', context),
   'roundtable.buildPrompt': (args) =>
     PROMPTS.roundtable.buildPrompt(arg(args, 0), numberArg(args, 1), arg(args, 2), historyArg(args, 3)),
   'label.roundtable.round': (args, context) =>

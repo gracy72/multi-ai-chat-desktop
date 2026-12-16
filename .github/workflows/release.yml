@@ -74,8 +74,8 @@ jobs:
             echo "Release tag must start with v and include a version, got: $RELEASE_TAG" >&2
             exit 1
           fi
-          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-pre(\.[0-9A-Za-z-]+)?)?$ ]]; then
-            echo "Release version must be X.Y.Z or X.Y.Z-pre[.N] (only -pre prereleases are supported, matching the prerelease flag), got: $version" >&2
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-pre(\.[0-9A-Za-z-]+)?|-deepseek\.[0-9]+)?$ ]]; then
+            echo "Release version must be X.Y.Z, X.Y.Z-pre[.N], or X.Y.Z-deepseek.N, got: $version" >&2
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -186,7 +186,7 @@ jobs:
           # Create a DRAFT release — the maintainer reviews the built artifacts on GitHub and
           # clicks "Publish" manually. The pipeline never auto-publishes.
           draft: true
-          prerelease: ${{ contains(env.RELEASE_TAG, '-pre') }}
+          prerelease: ${{ contains(env.RELEASE_TAG, '-pre') || contains(env.RELEASE_TAG, '-deepseek.') }}
           files: |
             artifacts/**/*.exe
             artifacts/**/*.zip

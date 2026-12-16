@@ -20,6 +20,7 @@ fn main() {
             "settings_get",
             "settings_set",
             "export_markdown",
+            "export_text",
             "open_external_url",
             "snapshot_save",
             "snapshot_list",

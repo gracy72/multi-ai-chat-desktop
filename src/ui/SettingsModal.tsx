@@ -289,6 +289,7 @@ export function SettingsModal({
     updateDraft({
       standbyProvider,
       modeRoles: replaceModeRoleProvider(draft.modeRoles, standbyProvider, previousStandby),
+      expertReviewExcluded: draft.expertReviewExcluded === standbyProvider ? null : draft.expertReviewExcluded,
       openProviders: draft.openProviders.filter((provider) => provider !== standbyProvider),
       presentation: {
         ...draft.presentation,
@@ -497,7 +498,7 @@ export function SettingsModal({
                 >
                   {PROVIDERS.map((provider) => (
                     <option key={provider} value={provider}>
-                      {AI_PROVIDERS[provider].name}{provider === 'meta' ? ` — ${t('settings.providersDefault')}` : ''}
+                      {AI_PROVIDERS[provider].name}{provider === 'deepseek' ? ` — ${t('settings.providersDefault')}` : ''}
                     </option>
                   ))}
                 </select>
@@ -561,6 +562,28 @@ export function SettingsModal({
                   </div>
                 </details>
               ))}
+              <label className="block text-xs text-zinc-600 dark:text-zinc-400">
+                <span className="mb-1 block font-medium text-zinc-700 dark:text-zinc-300">
+                  {t('settings.expertReviewExcluded')}
+                </span>
+                <select
+                  value={draft.expertReviewExcluded ?? ''}
+                  onChange={(event) =>
+                    updateDraft({
+                      expertReviewExcluded: event.target.value === '' ? null : (event.target.value as AIProvider),
+                    })
+                  }
+                  className="w-full border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 px-2 py-1.5 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-sky-500 dark:focus:border-sky-600"
+                >
+                  <option value="">{t('settings.expertReviewExcludedNone')}</option>
+                  {activeProvidersForStandby(draft.standbyProvider).map((provider) => (
+                    <option key={provider} value={provider}>{AI_PROVIDERS[provider].name}</option>
+                  ))}
+                </select>
+                <span className="mt-1 block leading-relaxed text-zinc-500 dark:text-zinc-500">
+                  {t('settings.expertReviewExcludedDescription')}
+                </span>
+              </label>
             </section>
 
             <section className="space-y-3 border-t border-zinc-200 dark:border-zinc-800 pt-4">

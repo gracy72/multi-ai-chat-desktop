@@ -147,5 +147,7 @@ export const host = {
   share: {
     exportMarkdown: (suggestedName: string, content: string): Promise<string | null> =>
       invoke('export_markdown', { suggestedName, content }),
+    exportText: (suggestedName: string, content: string): Promise<string | null> =>
+      invoke('export_text', { suggestedName, content }),
   },
 };

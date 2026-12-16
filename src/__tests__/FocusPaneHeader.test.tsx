@@ -89,34 +89,34 @@ describe('FocusPane provider header', () => {
     expect(renderHeader('logged_in')).not.toContain('Login');
   });
 
-  it('explains Meta email/mobile login limits without gating a usable guest composer', () => {
+  it('explains DeepSeek sign-in guidance without gating a usable guest composer', () => {
     const renderMeta = (login: ProviderState['login']) => renderFocusPane({
-      centeredProvider: 'meta',
-      activeProviders: ['chatgpt', 'claude', 'gemini', 'meta'],
-      presentation: { ...defaultPresentation(), grok: 'chip', meta: 'center' },
-      stateOverrides: { meta: { login } },
+      centeredProvider: 'deepseek',
+      activeProviders: ['chatgpt', 'claude', 'gemini', 'deepseek'],
+      presentation: { ...defaultPresentation(), grok: 'chip', deepseek: 'center' },
+      stateOverrides: { deepseek: { login } },
     });
 
     for (const login of ['logged_out', 'blocked'] as const) {
       const html = renderMeta(login);
-      expect(html).toContain('Complete guest, email/mobile, or Facebook/Instagram sign-in in this window');
+      expect(html).toContain('Complete sign-in (email, Google or Apple) in this DeepSeek window');
       expect(html).toContain('A login in another browser cannot return here');
     }
-    expect(renderMeta('logged_in')).not.toContain('Use guest chat or email/mobile login');
-    expect(renderHeader('logged_out')).not.toContain('Use guest chat or email/mobile login');
+    expect(renderMeta('logged_in')).not.toContain('Complete sign-in (email, Google or Apple)');
+    expect(renderHeader('logged_out')).not.toContain('Complete sign-in (email, Google or Apple)');
   });
 
-  it.each(['text', 'native'] as const)('keeps translated Meta login guidance outside the webview bounds in %s view', (centerSurface) => {
+  it.each(['text', 'native'] as const)('keeps translated DeepSeek login guidance outside the webview bounds in %s view', (centerSurface) => {
     for (const language of ['en', 'zh-TW', 'ja', 'de'] as const) {
-      const guidance = renderToStaticMarkup(<>{t('provider.metaLoginGuidance', language)}</>);
+      const guidance = renderToStaticMarkup(<>{t('provider.deepseekLoginGuidance', language)}</>);
       const loginLabel = renderToStaticMarkup(<>{t('provider.login', language)}</>);
       const renderMeta = (login: ProviderState['login']) => renderFocusPane({
         language,
         centerSurface,
-        centeredProvider: 'meta',
-        activeProviders: ['chatgpt', 'claude', 'gemini', 'meta'],
-        presentation: { ...defaultPresentation(), grok: 'chip', meta: 'center' },
-        stateOverrides: { meta: { login } },
+        centeredProvider: 'deepseek',
+        activeProviders: ['chatgpt', 'claude', 'gemini', 'deepseek'],
+        presentation: { ...defaultPresentation(), grok: 'chip', deepseek: 'center' },
+        stateOverrides: { deepseek: { login } },
       });
 
       for (const login of ['logged_out', 'blocked'] as const) {
@@ -145,20 +145,20 @@ describe('FocusPane provider header', () => {
     });
 
     for (const provider of DEFAULT_FREE_TARGET_PROVIDERS) expect(html).toContain(`aria-label="${AI_PROVIDERS[provider].name}:`);
-    expect(html).not.toContain('aria-label="Meta AI:');
+    expect(html).not.toContain('aria-label="DeepSeek:');
     expect(html).toContain('Claude: Sign in');
     expect(html).toContain('Gemini: Thinking');
     expect(html).toContain('aria-pressed="true"');
     expect(html).not.toContain('role="button"');
   });
 
-  it('shows Meta AI only when it replaces the selected standby provider', () => {
+  it('shows DeepSeek only when it replaces the selected standby provider', () => {
     const html = renderFocusPane({
-      activeProviders: ['chatgpt', 'claude', 'gemini', 'meta'],
-      presentation: { ...defaultPresentation(), grok: 'chip', meta: 'side' },
+      activeProviders: ['chatgpt', 'claude', 'gemini', 'deepseek'],
+      presentation: { ...defaultPresentation(), grok: 'chip', deepseek: 'side' },
     });
 
-    expect(html).toContain('aria-label="Meta AI: Ready"');
+    expect(html).toContain('aria-label="DeepSeek: Ready"');
     expect(html).not.toContain('aria-label="Grok:');
   });
 

@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AI_PROVIDERS, CHAT_MODES, DEFAULT_FREE_TARGET_PROVIDERS } from '../shared/constants';
+import { AI_PROVIDERS, CHAT_MODES, DEFAULT_FREE_TARGET_PROVIDERS, expertReviewParticipants } from '../shared/constants';
 import type { AIProvider, BridgeMessage, ChatMode, ProviderState, WorkflowPresetId } from '../shared/types';
 import { startBridgePull, resetProviderBootState } from './bridge/pull';
 import { isRenderableResponseMessage } from './bridge/render';
@@ -15,7 +15,7 @@ import { mergePullBridgeState, type PullBridgeState } from './appBridgeState';
 import { onCheckpoint, type PendingCheckpoint } from './workflow/checkpoint';
 import { isSendable, onStepTimeoutEvent, runWorkflow } from './workflow';
 import { createResponseLanguagePolicy } from './workflow/responseLanguage';
-import type { PreflightResult } from './workflow/preflight';
+import { unavailableProviders, type PreflightResult } from './workflow/preflight';
 import { bubbleAuthorLabel } from './bubbleAuthorLabel';
 import {
   manualFocusLockForControl,
@@ -118,7 +118,7 @@ import {
   type FreeTargetSelection,
 } from './ui/targets';
 import { useOverlayGuard } from './ui/useOverlayGuard';
-import { buildMarkdown, exportFilename, matchingSnapshotForConversation } from './ui/exportMarkdown';
+import { buildMarkdown, buildPlainText, exportFilename, matchingSnapshotForConversation } from './ui/exportMarkdown';
 import { formatReportBody, type AdapterNotice, type ReportDigest } from './ui/reportBroken';
 import { persistSnapshotIfEnabled } from './workflow/snapshot/persistence';
 import { getLastSnapshot } from './workflow/snapshot/recorder';
@@ -402,10 +402,19 @@ export default function App() {
   const anySendableTargets = useMemo(() => defaultTargets(states, activeProviders), [activeProviders, states]);
   const requiredModeProviders = useMemo(() => {
     const roles = defaultRolesForPreset(mode, presetId, appSettings.modeRoles);
+    if (mode === 'expertreview') {
+      const roleProviders = roles ? ([...new Set(Object.values(roles))] as AIProvider[]) : [];
+      return [
+        ...new Set([
+          ...roleProviders,
+          ...expertReviewParticipants(activeProviders, appSettings.expertReviewExcluded),
+        ]),
+      ];
+    }
     return roles
       ? ([...new Set(Object.values(roles))] as AIProvider[])
       : presetForId(presetId).requiredProviders;
-  }, [mode, presetId, appSettings.modeRoles]);
+  }, [activeProviders, appSettings.expertReviewExcluded, mode, presetId, appSettings.modeRoles]);
   const readyModeProviders = useMemo(
     () => requiredModeProviders.filter((provider) => isSendable(states[provider])),
     [requiredModeProviders, states],
@@ -1476,6 +1485,8 @@ export default function App() {
       const workflowStartedAt = Date.now();
       const snapshotSettings = settingsRef.current;
       const workflowRoles = defaultRolesForPreset(mode, presetId, snapshotSettings.modeRoles);
+      const expertReviewExcluded =
+        mode === 'expertreview' ? snapshotSettings.expertReviewExcluded ?? undefined : undefined;
       recordEventLog(eventFromWorkflowStart(mode, trimmed.length, workflowTargets?.length));
       const result = await runWorkflow({
         text: trimmed,
@@ -1484,6 +1495,7 @@ export default function App() {
         presetId,
         roles: workflowRoles,
         targets: workflowTargets,
+        ...(expertReviewExcluded ? { excludedReviewer: expertReviewExcluded } : {}),
         activeProviders: activeProvidersForStandby(snapshotSettings.standbyProvider),
         locale: localeRef.current,
         snapshotPersistence: snapshotSettings.snapshotPersistence,
@@ -1521,9 +1533,18 @@ export default function App() {
       : serialMode
         ? defaultRolesForPreset(serialMode, undefined, modeRoles)
         : undefined;
-    const participants = workflowRoles
-      ? [...new Set(Object.values(workflowRoles))]
-      : freeModeTargets(targets, statesRef.current);
+    const activeForRun = activeProvidersForStandby(settingsRef.current.standbyProvider);
+    const participants =
+      serialMode === 'expertreview'
+        ? [
+            ...new Set([
+              ...(workflowRoles ? Object.values(workflowRoles) : []),
+              ...expertReviewParticipants(activeForRun, settingsRef.current.expertReviewExcluded),
+            ]),
+          ]
+        : workflowRoles
+          ? [...new Set(Object.values(workflowRoles))]
+          : freeModeTargets(targets, statesRef.current);
 
     const providersToFreshen = pendingProviderSessionResets(
       pendingProviderResetRef.current,
@@ -1585,6 +1606,17 @@ export default function App() {
           setPreflight({ mode: brainstorm ? 'brainstorm' : serialMode!, result });
           setIsProcessing(false);
           return false;
+        }
+        if (serialMode === 'expertreview') {
+          const unavailable = await unavailableProviders(
+            expertReviewParticipants(activeForRun, settingsRef.current.expertReviewExcluded),
+          );
+          if (unavailable.length > 0) {
+            recordEventLog(eventFromWorkflowPreflightBlocked(mode, unavailable.length));
+            setPreflight({ mode: serialMode, result: { ok: false, unavailable, aliased: [] } });
+            setIsProcessing(false);
+            return false;
+          }
         }
       } catch {
         setWorkflowStatus(translate('input.sendFailed'));
@@ -1707,7 +1739,7 @@ export default function App() {
     [activeSessionId, isProcessing, selectConversationSession, sessions],
   );
 
-  const exportConversation = async () => {
+  const exportConversation = async (format: 'md' | 'txt' = 'md') => {
     if (messages.length === 0 || sharing) return;
     setSharing(true);
     try {
@@ -1722,8 +1754,14 @@ export default function App() {
               name: translateKey('preset.brainstorm.displayName', localeRef.current),
             }
           : undefined;
-      const { content } = buildMarkdown(messages, mode, now, { appVersion, snapshot, preset: exportPreset });
-      const saved = await host.share.exportMarkdown(exportFilename(mode, now, exportPreset?.id), content);
+      const provenance = { appVersion, snapshot, preset: exportPreset };
+      const exported =
+        format === 'txt' ? buildPlainText(messages, mode, now, provenance) : buildMarkdown(messages, mode, now, provenance);
+      const filename = exportFilename(mode, now, exportPreset?.id, format);
+      const saved =
+        format === 'txt'
+          ? await host.share.exportText(filename, exported.content)
+          : await host.share.exportMarkdown(filename, exported.content);
       if (saved) setShareNotice({ kind: 'ok', text: formatI18n(translateKey('share.exported', localeRef.current), { path: saved }) });
     } catch (reason) {
       recordEventLog({
@@ -1965,6 +2003,7 @@ export default function App() {
                 states={states}
                 modeRoles={appSettings.modeRoles}
                 activeProviders={activeProviders}
+                excludedReviewer={appSettings.expertReviewExcluded}
                 disabled={isProcessing}
                 detailsPresetId={presetDetailsId}
                 layout="sidebar"
@@ -2083,10 +2122,18 @@ export default function App() {
                 <button
                   type="button"
                   className="border border-zinc-300 dark:border-zinc-700 px-2 py-1 text-xs hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
-                  onClick={() => void exportConversation()}
+                  onClick={() => void exportConversation('md')}
                   disabled={messages.length === 0 || sharing}
                 >
                   {translate('header.exportMarkdown')}
+                </button>
+                <button
+                  type="button"
+                  className="border border-zinc-300 dark:border-zinc-700 px-2 py-1 text-xs hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  onClick={() => void exportConversation('txt')}
+                  disabled={messages.length === 0 || sharing}
+                >
+                  {translate('header.exportTxt')}
                 </button>
                 <button
                   type="button"

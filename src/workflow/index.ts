@@ -1,5 +1,10 @@
 import type { AIProvider, ChatMode, ModeRoles, WorkflowPresetId } from '../../shared/types';
-import { AI_PROVIDERS, CHAT_MODES, DEFAULT_FREE_TARGET_PROVIDERS } from '../../shared/constants';
+import {
+  AI_PROVIDERS,
+  CHAT_MODES,
+  DEFAULT_FREE_TARGET_PROVIDERS,
+  expertReviewParticipants,
+} from '../../shared/constants';
 import { getRuntimeAppVersion } from '../appVersion';
 import { host } from '../host';
 import type { Locale } from '../i18n/resolve';
@@ -7,7 +12,7 @@ import { formatI18n, t } from '../i18n/t';
 import { abortWorkflow, getInFlightProviders } from './cancel';
 import { emitSystemError, sendWorkflowStatus } from './events';
 import { executeGraph, preflightGraph, workflowGraphs } from './graph';
-import type { PreflightResult } from './preflight';
+import { unavailableProviders, type PreflightResult } from './preflight';
 import { prepareWorkflowRun } from './runtime';
 import type { ResponseLanguagePolicy } from './responseLanguage';
 import { isProviderPageReloadedError } from './providerResponse';
@@ -24,6 +29,7 @@ export interface RunWorkflowParams {
   presetId?: WorkflowPresetId;
   roles?: ModeRoles;
   targets?: AIProvider[];
+  excludedReviewer?: AIProvider | null;
   activeProviders?: readonly AIProvider[];
   checkpoints?: boolean;
   locale?: Locale;
@@ -58,6 +64,7 @@ async function runPreparedWorkflow({
   presetId,
   roles,
   targets,
+  excludedReviewer,
   activeProviders,
   checkpoints,
   locale,
@@ -105,6 +112,32 @@ async function runPreparedWorkflow({
     const graph = workflowGraphs[serialMode];
     const preflight = await preflightGraph(graph, roles, activeProviders);
     if (!preflight.ok) return { ok: false, preflight };
+
+    if (serialMode === 'expertreview') {
+      const participants = expertReviewParticipants(
+        activeProviders ?? DEFAULT_FREE_TARGET_PROVIDERS,
+        excludedReviewer,
+      );
+      const unavailable = await unavailableProviders(participants);
+      if (unavailable.length > 0) {
+        return { ok: false, preflight: { ok: false, unavailable, aliased: [] } };
+      }
+      await executeGraph(
+        graph,
+        {
+          text,
+          context,
+          roles,
+          targets: participants,
+          ...(excludedReviewer ? { excludedReviewer } : {}),
+          checkpoints,
+          locale,
+          responseLanguagePolicy,
+        },
+        graphOptions,
+      );
+      return { ok: true };
+    }
 
     await executeGraph(graph, { text, context, roles, checkpoints, locale, responseLanguagePolicy }, graphOptions);
 

@@ -5,6 +5,7 @@ import {
   DEFAULT_CODING_ROLES,
   DEFAULT_CONSULT_ROLES,
   DEFAULT_DEBATE_ROLES,
+  DEFAULT_EXPERT_REVIEW_ROLES,
   DEFAULT_FREE_TARGET_PROVIDERS,
   DEFAULT_ROUNDTABLE_ROLES,
 } from '../../shared/constants';
@@ -61,7 +62,7 @@ function response(provider: AIProvider, action: 'RESPONSE_CHUNK' | 'RESPONSE_DON
 }
 
 describe('N4 preset catalog', () => {
-  it.each(['en', 'zh-TW', 'ja', 'de'] as const)('renders the six built-in cards with %s time meta only', (locale) => {
+  it.each(['en', 'zh-TW', 'ja', 'de'] as const)('renders the seven built-in cards with %s time meta only', (locale) => {
     const tree = PresetCatalog({
       mode: 'free',
       onSelectPreset: vi.fn(),
@@ -72,8 +73,8 @@ describe('N4 preset catalog', () => {
       (element) => element.type === 'button' && PRESET_CATALOG.some((preset) => textOf(element).includes(t(preset.displayNameKey, locale))),
     );
 
-    expect(PRESET_CATALOG).toHaveLength(6);
-    expect(cardButtons).toHaveLength(6);
+    expect(PRESET_CATALOG).toHaveLength(7);
+    expect(cardButtons).toHaveLength(7);
     for (const preset of PRESET_CATALOG) {
       const card = cardButtons.find((button) => textOf(button).includes(t(preset.displayNameKey, locale)));
       expect(card).toBeTruthy();
@@ -84,7 +85,7 @@ describe('N4 preset catalog', () => {
       expect(textOf(card)).not.toContain('RAM');
     }
     expect(PRESET_CATALOG.filter((preset) => preset.graphId !== 'free').map((preset) => preset.requiredProviders)).toEqual(
-      Array.from({ length: 4 }, () => [...DEFAULT_FREE_TARGET_PROVIDERS]),
+      Array.from({ length: 5 }, () => [...DEFAULT_FREE_TARGET_PROVIDERS]),
     );
   });
 
@@ -104,6 +105,7 @@ describe('N4 preset catalog', () => {
     expect(defaultRolesForPreset('consult')).toEqual(DEFAULT_CONSULT_ROLES);
     expect(defaultRolesForPreset('coding')).toEqual(DEFAULT_CODING_ROLES);
     expect(defaultRolesForPreset('roundtable')).toEqual(DEFAULT_ROUNDTABLE_ROLES);
+    expect(defaultRolesForPreset('expertreview')).toEqual(DEFAULT_EXPERT_REVIEW_ROLES);
     expect(defaultRolesForPreset('free')).toBeUndefined();
     expect(defaultRolesForPreset('free', 'brainstorm')).toEqual(DEFAULT_ROUNDTABLE_ROLES);
   });

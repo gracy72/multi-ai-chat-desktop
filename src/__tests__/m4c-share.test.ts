@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AI_PROVIDERS, CHAT_MODES } from '../../shared/constants';
 import {
   buildMarkdown,
+  buildPlainText,
   exportFilename,
   matchingSnapshotForConversation,
   type ExportMessage,
@@ -96,6 +97,45 @@ describe('M4c share export helpers', () => {
 
   it('builds deterministic markdown filenames from ISO timestamps', () => {
     expect(exportFilename('debate', fixedDate)).toBe('multi-ai-chat-debate-2026-07-04-13-45-07.md');
+    expect(exportFilename('expertreview', fixedDate, undefined, 'txt')).toBe(
+      'multi-ai-chat-expertreview-2026-07-04-13-45-07.txt',
+    );
+  });
+
+  it('renders a plain-text transcript preserving order, author, phase, and final report', () => {
+    const messages: ExportMessage[] = [
+      { role: 'user', content: 'question' },
+      { role: 'ai', provider: 'chatgpt', modeRole: 'Independent analysis', content: 'analysis one' },
+      { role: 'ai', provider: 'claude', modeRole: 'Mutual review', content: 'analysis two' },
+      { role: 'ai', provider: 'gemini', modeRole: 'Final report', content: 'final report' },
+    ];
+    const { title, content } = buildPlainText(messages, 'expertreview', fixedDate, { appVersion: '1.0.2' });
+
+    expect(title).toBe(`Multi-AI Chat — ${CHAT_MODES.expertreview.icon} ${CHAT_MODES.expertreview.name}`);
+    expect(content.split('\n')[0]).toBe(title);
+    expect(content).toContain('App version: 1.0.2');
+    expect(content).toContain('[User]');
+    expect(content).toContain(`[${AI_PROVIDERS.chatgpt.name} — Independent analysis]`);
+    expect(content).toContain(`[${AI_PROVIDERS.claude.name} — Mutual review]`);
+    expect(content).toContain(`[${AI_PROVIDERS.gemini.name} — Final report]`);
+    const order = ['question', 'analysis one', 'analysis two', 'final report'].map((text) => content.indexOf(text));
+    expect(order).toEqual([...order].sort((left, right) => left - right));
+    expect(content).not.toContain('## ');
+  });
+
+  it('marks missing or failed model responses in both exports', () => {
+    const messages: ExportMessage[] = [
+      { role: 'user', content: 'question' },
+      { role: 'ai', provider: 'claude', modeRole: 'Mutual review', content: '' },
+      { role: 'ai', provider: 'grok', modeRole: 'Confrontation', content: '[Error: timeout]' },
+    ];
+    const plain = buildPlainText(messages, 'expertreview', fixedDate).content;
+    const markdown = buildMarkdown(messages, 'expertreview', fixedDate).content;
+
+    for (const content of [plain, markdown]) {
+      expect(content).toContain('[No response — the model did not answer in this phase]');
+      expect(content).toContain('No response — [Error: timeout]');
+    }
   });
 });
 

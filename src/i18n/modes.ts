@@ -9,6 +9,7 @@ export const MODE_NAME_KEYS: Record<ChatMode, I18nKey> = {
   consult: 'mode.consult.name',
   coding: 'mode.coding.name',
   roundtable: 'mode.roundtable.name',
+  expertreview: 'mode.expertreview.name',
 };
 
 export function modeName(mode: ChatMode, locale: Locale): string {

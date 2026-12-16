@@ -27,12 +27,12 @@ describe('AI-Sister commemorative theme components', () => {
     expect(html).toContain('ai-sister-avatar--lg');
   });
 
-  it('uses the supplied Meta AI portrait for the optional provider', () => {
-    const html = renderToStaticMarkup(<AiSisterAvatar provider="meta" size="md" />);
+  it('uses the supplied DeepSeek portrait for the optional provider', () => {
+    const html = renderToStaticMarkup(<AiSisterAvatar provider="deepseek" size="md" />);
 
-    expect(html).toContain('data-provider="meta"');
+    expect(html).toContain('data-provider="deepseek"');
     expect(html).toContain('<img');
-    expect(html).toContain('meta.webp');
+    expect(html).toContain('deepseek.webp');
     expect(html).not.toContain('data-avatar-fallback="true"');
   });
 });

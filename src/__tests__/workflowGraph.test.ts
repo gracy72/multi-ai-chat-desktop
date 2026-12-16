@@ -6,6 +6,7 @@ import {
   DEFAULT_CODING_ROLES,
   DEFAULT_CONSULT_ROLES,
   DEFAULT_DEBATE_ROLES,
+  DEFAULT_EXPERT_REVIEW_ROLES,
   DEFAULT_ROUNDTABLE_ROLES,
   PROMPTS,
 } from '../../shared/constants';
@@ -19,8 +20,10 @@ import {
   consultGraph,
   debateGraph,
   executeGraph,
+  expertReviewGraph,
   freeGraph,
   preflightGraph,
+  promptBuilders,
   roundtableGraph,
   validateGraph,
   type StepNode,
@@ -236,6 +239,7 @@ describe('workflow graph foundation', () => {
       consult: consultGraph.version,
       coding: codingGraph.version,
       roundtable: roundtableGraph.version,
+      expertreview: expertReviewGraph.version,
       brainstorm: brainstormGraph.version,
       free: freeGraph.version,
     }).toEqual({
@@ -243,6 +247,7 @@ describe('workflow graph foundation', () => {
       consult: 6,
       coding: 5,
       roundtable: 5,
+      expertreview: 1,
       brainstorm: 4,
       free: 2,
     });
@@ -287,6 +292,107 @@ describe('workflow graph foundation', () => {
 
     // Test that the execution fails graph structural validation safely but processes logic
     expect(executionError).toBeDefined();
+  });
+
+  it('validates the expertreview graph and renders every prompt builder', () => {
+    expect(validateGraph(expertReviewGraph)).toEqual([]);
+    expect(PROMPTS.expertreview.analysis('q', 'Claude')).toContain('phase 1 of 5');
+    expect(PROMPTS.expertreview.review('q', 'Claude', 'A')).toContain('phase 2 of 5');
+    expect(PROMPTS.expertreview.rebuttal('q', 'Claude', 'A')).toContain('phase 3 of 5');
+    expect(PROMPTS.expertreview.reassess('q', 'Claude', 'A', 'B')).toContain('phase 4 of 5');
+    expect(PROMPTS.expertreview.report('q', 'A', 'B', 'C', 'D', 'Claude', '')).toContain('phase 5 of 5');
+    const context = { graph: expertReviewGraph, provider: 'claude' as const, targets: [...providers], locale: 'en' as const };
+    expect(promptBuilders['expertreview.analysis'](['q'], context)).toBe(
+      PROMPTS.expertreview.analysis('q', 'Claude'),
+    );
+    expect(promptBuilders['expertreview.review'](['q', 'A'], context)).toBe(
+      PROMPTS.expertreview.review('q', 'Claude', 'A'),
+    );
+    expect(promptBuilders['expertreview.rebuttal'](['q', 'A'], context)).toBe(
+      PROMPTS.expertreview.rebuttal('q', 'Claude', 'A'),
+    );
+    expect(promptBuilders['expertreview.reassess'](['q', 'A', 'B'], context)).toBe(
+      PROMPTS.expertreview.reassess('q', 'Claude', 'A', 'B'),
+    );
+    expect(promptBuilders['expertreview.report'](['q', 'A', 'B', 'C', 'D', 'Grok'], context)).toBe(
+      PROMPTS.expertreview.report('q', 'A', 'B', 'C', 'D', 'Claude', 'Grok'),
+    );
+    expect(promptBuilders['status.expertreview.phase']([2, 'Grok'], context)).toContain('phase 2/5');
+    expect(promptBuilders['status.expertreview.phase']([2, 'Grok'], context)).toContain('reviewer: Grok');
+  });
+
+  it('executes expertReviewGraph through all five phases with named fanout aggregates', async () => {
+    const prompts: { provider: AIProvider; prompt: string }[] = [];
+    vi.mocked(host.provider.send).mockImplementation(async (provider, prompt) => {
+      prompts.push({ provider, prompt });
+      publishBridgeMessage(done(provider, `${provider}-answer`));
+    });
+
+    await expect(
+      executeGraph(expertReviewGraph, {
+        text: 'Does X cause Y?',
+        roles: DEFAULT_EXPERT_REVIEW_ROLES,
+        targets: providers,
+        locale: 'en',
+      }),
+    ).resolves.toBeUndefined();
+
+    const aggregate = providers
+      .map((provider) => `【${AI_PROVIDERS[provider].name}】\n${provider}-answer`)
+      .join('\n\n');
+    const expected = (build: (name: string) => string) => providers.map((provider) => build(AI_PROVIDERS[provider].name)).sort();
+    expect(prompts).toHaveLength(17);
+    expect(prompts.slice(0, 4).map((entry) => entry.prompt).sort()).toEqual(
+      expected((name) => PROMPTS.expertreview.analysis('Does X cause Y?', name)),
+    );
+    expect(prompts.slice(4, 8).map((entry) => entry.prompt).sort()).toEqual(
+      expected((name) => PROMPTS.expertreview.review('Does X cause Y?', name, aggregate)),
+    );
+    expect(prompts.slice(8, 12).map((entry) => entry.prompt).sort()).toEqual(
+      expected((name) => PROMPTS.expertreview.rebuttal('Does X cause Y?', name, aggregate)),
+    );
+    expect(prompts.slice(12, 16).map((entry) => entry.prompt).sort()).toEqual(
+      expected((name) => PROMPTS.expertreview.reassess('Does X cause Y?', name, aggregate, aggregate)),
+    );
+    expect(prompts[16]).toEqual({
+      provider: DEFAULT_EXPERT_REVIEW_ROLES.synthesis,
+      prompt: PROMPTS.expertreview.report(
+        'Does X cause Y?',
+        aggregate,
+        aggregate,
+        aggregate,
+        aggregate,
+        AI_PROVIDERS[DEFAULT_EXPERT_REVIEW_ROLES.synthesis].name,
+        '',
+      ),
+    });
+    for (const start of [0, 4, 8, 12]) {
+      expect(new Set(prompts.slice(start, start + 4).map((entry) => entry.provider))).toEqual(new Set(providers));
+    }
+  });
+
+  it('skips the excluded reviewer in phases 1-4 and reports it in phase 5', async () => {
+    const prompts: { provider: AIProvider; prompt: string }[] = [];
+    vi.mocked(host.provider.send).mockImplementation(async (provider, prompt) => {
+      prompts.push({ provider, prompt });
+      publishBridgeMessage(done(provider, `${provider}-answer`));
+    });
+
+    await expect(
+      executeGraph(expertReviewGraph, {
+        text: 'q',
+        roles: DEFAULT_EXPERT_REVIEW_ROLES,
+        targets: ['chatgpt', 'claude', 'gemini'],
+        excludedReviewer: 'grok',
+        locale: 'en',
+      }),
+    ).resolves.toBeUndefined();
+
+    expect(prompts).toHaveLength(13);
+    expect(prompts.some((entry) => entry.provider === 'grok')).toBe(false);
+    expect(prompts.slice(0, 12).every((entry) => !entry.prompt.includes('Grok'))).toBe(true);
+    expect(prompts[12].prompt).toContain('excluded from the evaluation');
+    expect(prompts[12].prompt).toContain('Grok');
   });
 
   it('determines the correct checkpoint mode for the free graph', async () => {
@@ -338,7 +444,7 @@ describe('workflow graph foundation', () => {
 
   it('blocks an inactive standby role without rewriting the supplied role map', async () => {
     const roles = { ...DEFAULT_DEBATE_ROLES };
-    const activeProviders: AIProvider[] = ['chatgpt', 'claude', 'gemini', 'meta'];
+    const activeProviders: AIProvider[] = ['chatgpt', 'claude', 'gemini', 'deepseek'];
     vi.mocked(host.connections.get).mockResolvedValue([...activeProviders, 'grok' as const].map((provider) => state(provider)));
 
     await expect(preflightGraph(debateGraph, roles, activeProviders)).resolves.toMatchObject({
