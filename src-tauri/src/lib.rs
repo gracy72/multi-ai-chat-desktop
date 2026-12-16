@@ -21,6 +21,7 @@ fn create_main_window(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>
     .disable_drag_drop_handler();
     let builder = match data_paths::portable_root() {
         Some(root) => {
+            data_paths::ensure_portable_dirs(&root)?;
             let data_dir = data_paths::main_webview_data_dir_for(&root);
             std::fs::create_dir_all(&data_dir)?;
             builder.data_directory(data_dir)

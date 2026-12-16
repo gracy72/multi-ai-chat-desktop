@@ -74,6 +74,20 @@ pub(crate) fn adapter_cache_path_for(root: &Path, portable: bool, provider: &str
 }
 
 /// WebView2 user-data directory for the main window in portable mode.
+/// Creates the portable data directories next to the executable on first launch so that
+/// settings/, conversations/snapshots/, adapters/ and profiles/ exist from the start.
+pub(crate) fn ensure_portable_dirs(root: &Path) -> Result<(), String> {
+    for dir in [
+        root.join("settings"),
+        root.join("conversations").join("snapshots"),
+        root.join("adapters"),
+        root.join("profiles"),
+    ] {
+        std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
 pub(crate) fn main_webview_data_dir_for(root: &Path) -> PathBuf {
     root.join("profiles").join("_app")
 }
@@ -115,8 +129,8 @@ pub(crate) fn adapter_cache_path(app: &AppHandle, provider: &str) -> Result<Path
 #[cfg(test)]
 mod tests {
     use super::{
-        adapter_cache_path_for, main_webview_data_dir_for, provider_profile_dir_for,
-        session_checkpoint_path_for, settings_path_for, snapshots_dir_for,
+        adapter_cache_path_for, ensure_portable_dirs, main_webview_data_dir_for,
+        provider_profile_dir_for, session_checkpoint_path_for, settings_path_for, snapshots_dir_for,
     };
     use std::path::Path;
 
@@ -166,5 +180,20 @@ mod tests {
             main_webview_data_dir_for(root),
             root.join("profiles").join("_app")
         );
+    }
+
+    #[test]
+    fn ensure_portable_dirs_creates_layout() {
+        let root = std::env::temp_dir().join(format!(
+            "multi-ai-portable-layout-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        ensure_portable_dirs(&root).expect("create portable dirs");
+        assert!(root.join("settings").is_dir());
+        assert!(root.join("conversations").join("snapshots").is_dir());
+        assert!(root.join("adapters").is_dir());
+        assert!(root.join("profiles").is_dir());
+        let _ = std::fs::remove_dir_all(&root);
     }
 }
