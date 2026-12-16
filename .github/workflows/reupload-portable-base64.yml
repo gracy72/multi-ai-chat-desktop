@@ -6,6 +6,10 @@ name: Reupload release asset as base64 text
 on:
   workflow_dispatch:
     inputs:
+      tag:
+        description: Release tag the source asset belongs to
+        required: true
+        default: v1.9.8-deepseek.1
       source_asset_id:
         description: Release asset ID to copy
         required: true
@@ -42,9 +46,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ASSET_NAME: ${{ inputs.asset_name }}
+          TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          release_id="$(gh api "repos/${{ github.repository }}/releases/tags/v1.9.8-deepseek.1" --jq .id)"
+          release_id="$(gh api "repos/${{ github.repository }}/releases/tags/$TAG" --jq .id)"
           curl -sS -f -X POST \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Content-Type: text/plain" \
