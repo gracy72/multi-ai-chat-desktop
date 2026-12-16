@@ -1,0 +1,52 @@
+# Manual helper: copies a release asset (exact bytes) as a base64 text asset,
+# because some corporate proxies reset binary (.zip/.exe/.bin) downloads.
+
+name: Reupload release asset as base64 text
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_asset_id:
+        description: Release asset ID to copy
+        required: true
+        default: "889868802"
+      asset_name:
+        description: Name of the uploaded text asset
+        required: true
+        default: Multi-AI-Chat-Desktop-1.9.8-deepseek.1-windows-portable.zip.b64.txt
+
+permissions:
+  contents: write
+
+jobs:
+  reupload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release asset and encode base64
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ASSET_ID: ${{ inputs.source_asset_id }}
+        run: |
+          set -euo pipefail
+          curl -sS -f -L \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            "https://api.github.com/repos/${{ github.repository }}/releases/assets/$ASSET_ID" \
+            -o portable.zip
+          ls -l portable.zip
+          sha256sum portable.zip
+          base64 -w0 portable.zip > portable.b64
+          ls -l portable.b64
+
+      - name: Upload base64 asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ASSET_NAME: ${{ inputs.asset_name }}
+        run: |
+          set -euo pipefail
+          release_id="$(gh api "repos/${{ github.repository }}/releases/tags/v1.9.8-deepseek.1" --jq .id)"
+          curl -sS -f -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Content-Type: text/plain" \
+            --data-binary @portable.b64 \
+            "https://uploads.github.com/repos/${{ github.repository }}/releases/$release_id/assets?name=$ASSET_NAME"
