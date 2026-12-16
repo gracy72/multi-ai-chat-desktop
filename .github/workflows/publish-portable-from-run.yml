@@ -1,0 +1,61 @@
+# Manual helper: publishes the windows artifact of a release-workflow run to an
+# existing or new prerelease, plus a base64 text copy (proxy-friendly download).
+
+name: Publish portable zip from run
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Run ID whose "windows" artifact should be published
+        required: true
+        default: "49774762581"
+      tag:
+        description: Release tag to create/attach assets to
+        required: true
+        default: v1.9.8-deepseek.2
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download windows artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          run-id: ${{ inputs.run_id }}
+          name: windows
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: dl
+
+      - name: Publish release and assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          find dl -type f | head -20
+          zipfile="$(find dl -type f -name '*.zip' | head -1)"
+          echo "zip: $zipfile"
+          test -n "$zipfile"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "Multi-AI Portable $TAG" --prerelease \
+              --notes "Multi-AI Portable $TAG — fork of multi-ai-chat-desktop with portable data layout, DeepSeek provider, 5-phase cross-review mode and TXT export. Unzip and run the EXE next to the PORTABLE marker."
+          fi
+          release_id="$(gh api "repos/${{ github.repository }}/releases/tags/$TAG" --jq .id)"
+          name="$(basename "$zipfile")"
+          curl -sS -f -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Content-Type: application/zip" \
+            --data-binary @"$zipfile" \
+            "https://uploads.github.com/repos/${{ github.repository }}/releases/$release_id/assets?name=$name" > /dev/null
+          base64 -w0 "$zipfile" > portable.b64
+          curl -sS -f -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Content-Type: text/plain" \
+            --data-binary @portable.b64 \
+            "https://uploads.github.com/repos/${{ github.repository }}/releases/$release_id/assets?name=$name.b64.txt" > /dev/null
+          echo "published $name"
