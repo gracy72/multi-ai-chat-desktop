@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use serde_json::{Map, Value};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use tauri_plugin_opener::OpenerExt;
 
 static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
@@ -20,8 +20,8 @@ const RESIZER_WIDTH: f64 = 6.0;
 const SETTINGS_NORMALIZATION_CONTAINER_WIDTH: f64 = 1400.0;
 const DEFAULT_SNAPSHOT_REDACTION_TIER: &str = "metadata-only";
 const SNAPSHOT_REDACTION_TIERS: &[&str] = &["metadata-only", "hashes", "prompt-text", "full-local"];
-const PROVIDERS: &[&str] = &["chatgpt", "claude", "gemini", "grok", "meta"];
-const DEFAULT_STANDBY_PROVIDER: &str = "meta";
+const PROVIDERS: &[&str] = &["chatgpt", "claude", "gemini", "grok", "deepseek"];
+const DEFAULT_STANDBY_PROVIDER: &str = "deepseek";
 const PRESENTATION_STATES: &[&str] = &["chip", "side", "center"];
 
 pub(crate) fn lock_provider_lifecycle() -> Result<MutexGuard<'static, ()>, String> {
@@ -32,18 +32,11 @@ pub(crate) fn lock_provider_lifecycle() -> Result<MutexGuard<'static, ()>, Strin
 }
 
 pub(crate) fn settings_path(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app
-        .path()
-        .app_data_dir()
-        .map_err(|error| error.to_string())?
-        .join("settings.json"))
+    crate::data_paths::settings_path(app)
 }
 
 fn portable_marker_exists() -> bool {
-    std::env::current_exe()
-        .ok()
-        .and_then(|path| path.parent().map(|parent| parent.join("PORTABLE")))
-        .is_some_and(|path| path.exists())
+    crate::data_paths::portable_marker_exists()
 }
 
 pub fn read_settings(path: &Path) -> Result<Value, String> {
@@ -192,7 +185,7 @@ pub(crate) fn ensure_provider_active(app: &AppHandle, provider: &str) -> Result<
 
 pub(crate) fn ensure_provider_active_locked(app: &AppHandle, provider: &str) -> Result<(), String> {
     // A damaged settings file must not brick every provider command. Startup already falls back
-    // to the default lineup, so the native guard uses the same safe Meta-standby default.
+    // to the default lineup, so the native guard uses the same safe DeepSeek-standby default.
     let settings =
         read_settings(&settings_path(app)?).unwrap_or_else(|_| Value::Object(Map::new()));
     let standby_provider = normalize_standby_provider(settings.get("standbyProvider"));
@@ -395,6 +388,36 @@ pub async fn export_markdown(
     }
 }
 
+#[tauri::command]
+pub async fn export_text(
+    app: AppHandle,
+    webview: tauri::Webview,
+    suggested_name: String,
+    content: String,
+) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    crate::webviews::ensure_control_webview(&webview)?;
+
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .file()
+        .set_file_name(&suggested_name)
+        .add_filter("Plain text", &["txt"])
+        .save_file(move |chosen| {
+            let _ = tx.send(chosen);
+        });
+
+    match rx.await.map_err(|error| error.to_string())? {
+        Some(file_path) => {
+            let path = file_path.into_path().map_err(|error| error.to_string())?;
+            std::fs::write(&path, content).map_err(|error| error.to_string())?;
+            Ok(Some(path.to_string_lossy().into_owned()))
+        }
+        None => Ok(None),
+    }
+}
+
 // Open an external URL in the OS default browser from the control pane. Tauri does not route
 // `<a target="_blank">` clicks to the OS browser, so the frontend calls this instead. https-only.
 #[tauri::command]
@@ -478,7 +501,7 @@ mod tests {
         for provider in ["chatgpt", "claude", "gemini", "grok"] {
             assert!(ensure_provider_active_value(&settings, provider).is_ok());
         }
-        assert!(ensure_provider_active_value(&settings, "meta").is_err());
+        assert!(ensure_provider_active_value(&settings, "deepseek").is_err());
 
         let _ = std::fs::remove_file(path);
     }
@@ -558,13 +581,13 @@ mod tests {
                 "focusPaneWidth": 620,
                 "snapshotPersistence": false,
                 "snapshotRedactionTier": "metadata-only",
-                "standbyProvider": "meta",
+                "standbyProvider": "deepseek",
                 "presentation": {
                     "chatgpt": "side",
                     "claude": "side",
                     "gemini": "side",
                     "grok": "side",
-                    "meta": "chip"
+                    "deepseek": "chip"
                 }
             })
         );
@@ -586,13 +609,13 @@ mod tests {
                 "focusPaneWidth": 620,
                 "snapshotPersistence": true,
                 "snapshotRedactionTier": "full-local",
-                "standbyProvider": "meta",
+                "standbyProvider": "deepseek",
                 "presentation": {
                     "chatgpt": "chip",
                     "claude": "center",
                     "gemini": "side",
                     "grok": "side",
-                    "meta": "chip"
+                    "deepseek": "chip"
                 }
             })
         );
@@ -615,13 +638,13 @@ mod tests {
                 "focusPaneWidth": 620,
                 "snapshotPersistence": false,
                 "snapshotRedactionTier": "metadata-only",
-                "standbyProvider": "meta",
+                "standbyProvider": "deepseek",
                 "presentation": {
                     "chatgpt": "center",
                     "claude": "side",
                     "gemini": "side",
                     "grok": "side",
-                    "meta": "chip"
+                    "deepseek": "chip"
                 }
             })
         );
@@ -629,7 +652,7 @@ mod tests {
 
     #[test]
     fn normalizes_standby_provider_and_keeps_exactly_four_active() {
-        for standby in ["chatgpt", "claude", "gemini", "grok", "meta"] {
+        for standby in ["chatgpt", "claude", "gemini", "grok", "deepseek"] {
             let normalized = normalize_settings_value(json!({ "standbyProvider": standby }));
             assert_eq!(normalized.get("standbyProvider"), Some(&json!(standby)));
 
@@ -640,7 +663,7 @@ mod tests {
 
         for invalid in [json!(null), json!("unknown"), json!(42)] {
             let normalized = normalize_settings_value(json!({ "standbyProvider": invalid }));
-            assert_eq!(normalized.get("standbyProvider"), Some(&json!("meta")));
+            assert_eq!(normalized.get("standbyProvider"), Some(&json!("deepseek")));
             assert_eq!(
                 active_providers_for_settings(&normalized),
                 vec!["chatgpt", "claude", "gemini", "grok"]
@@ -655,12 +678,12 @@ mod tests {
             assert!(ensure_provider_active_value(&default_settings, provider).is_ok());
         }
         assert_eq!(
-            ensure_provider_active_value(&default_settings, "meta").unwrap_err(),
-            "meta is configured as the standby provider; select it in Settings before opening it"
+            ensure_provider_active_value(&default_settings, "deepseek").unwrap_err(),
+            "deepseek is configured as the standby provider; select it in Settings before opening it"
         );
 
         let grok_standby = json!({ "standbyProvider": "grok" });
-        assert!(ensure_provider_active_value(&grok_standby, "meta").is_ok());
+        assert!(ensure_provider_active_value(&grok_standby, "deepseek").is_ok());
         assert!(ensure_provider_active_value(&grok_standby, "grok").is_err());
         assert_eq!(
             ensure_provider_active_value(&grok_standby, "not-a-provider").unwrap_err(),
@@ -677,16 +700,16 @@ mod tests {
                 "claude": "side",
                 "gemini": "side",
                 "grok": "center",
-                "meta": "center"
+                "deepseek": "center"
             }
         }));
 
         assert_eq!(normalized["presentation"]["grok"], json!("chip"));
-        assert_eq!(normalized["presentation"]["meta"], json!("center"));
+        assert_eq!(normalized["presentation"]["deepseek"], json!("center"));
 
         let missing_presentation = normalize_settings_value(json!({ "standbyProvider": "grok" }));
         assert_eq!(missing_presentation["presentation"]["grok"], json!("chip"));
-        assert_eq!(missing_presentation["presentation"]["meta"], json!("side"));
+        assert_eq!(missing_presentation["presentation"]["deepseek"], json!("side"));
     }
 
     #[test]

@@ -1,6 +1,6 @@
 # SPEC: Multi-AI Chat Desktop (Tauri 2)
 
-> Status: **v2.2.8 feature-frozen** (four active web providers + one optional Meta AI standby; `v1.8.9` maintenance baseline)
+> Status: **v2.2.8 feature-frozen** (four active web providers + one DeepSeek standby; `v1.8.9` maintenance baseline)
 > Date: 2026-09-19
 > Authority: `docs/PLAN.md` final-scope table supersedes every historical `NEXT-PHASE` note in this document and in `.orchestration/` material.
 > Review history: v1.0 DRAFT received adversarial codex + grok review; v1.2.1 live-gated the callback-pull bridge; v2.1 retired the original fifth-provider experiment; v2.2 closes feature development after one final AI-Sister commemorative theme; v2.2.5 hardens the response-language compatibility repair against provider echo; v2.2.6 surfaces Grok challenge state without starting automation on the challenge page; v2.2.7 repairs logged-out status detection and keeps Gemini's Google challenge passive; v2.2.8 admits Meta AI as one bounded, experimental standby while preserving exactly four active providers.
@@ -8,7 +8,7 @@
 
 ## 0. One-paragraph summary
 
-A Tauri 2 desktop app with one main window: a React control pane and child webviews loading exactly four active provider sites. ChatGPT, Claude, Gemini, and Grok remain the default lineup; Meta AI is one code-defined experimental standby that may replace exactly one default provider through Settings. The user types once; DOM automation sends through usable local web sessions and aggregates responses into five shipped workflows. Zero API keys and isolated local provider profiles remain the product core. A provider is usable when its live composer is available; for Meta AI this may include account-free guest access when the site offers it, but the app neither promises nor bypasses provider login policy. Adapter JSON can be maintained when provider DOM changes. Sessions, snapshots, replay, checkpoints, diagnostics, and source-launch Skills remain available in their shipped form. No marketplace, graph editor, sixth provider, five-provider simultaneous fan-out, embedded terminal agent, or snapshot vNext is planned. The optional AI-Sister Commemorative Edition theme includes portraits for the four original providers and the Meta AI standby; the response-language rule in §1.1 #5 is a maintenance compatibility repair.
+A Tauri 2 desktop app with one main window: a React control pane and child webviews loading exactly four active provider sites. ChatGPT, Claude, Gemini, and Grok remain the default lineup; DeepSeek (replacing the upstream Meta AI) is one code-defined standby that may replace exactly one default provider through Settings. The user types once; DOM automation sends through usable local web sessions and aggregates responses into five shipped workflows. Zero API keys and isolated local provider profiles remain the product core. A provider is usable when its live composer is available; for DeepSeek a usable composer counts as signed in, and the app neither promises nor bypasses provider login policy. Adapter JSON can be maintained when provider DOM changes. Sessions, snapshots, replay, checkpoints, diagnostics, and source-launch Skills remain available in their shipped form. No marketplace, graph editor, sixth provider, five-provider simultaneous fan-out, embedded terminal agent, or snapshot vNext is planned. The optional AI-Sister Commemorative Edition theme includes portraits for the four original providers and the DeepSeek standby; the response-language rule in §1.1 #5 is a maintenance compatibility repair.
 
 ## 1. Goals / Non-goals (v2.1)
 
@@ -21,7 +21,7 @@ A Tauri 2 desktop app with one main window: a React control pane and child webvi
 - G6. **SHIPPED floor:** MIT, community-forkable; `adapters/` contributable without touching Rust for existing providers.
 - G7. **FROZEN compatibility:** shipped sessions, snapshots, replay, checkpoints, local-file insertion, preset catalog, and process trace may receive bug fixes but no feature expansion or new persistence schema.
 - G8. **FINAL addition:** one optional AI-Sister Commemorative Edition theme; it must not alter provider automation, workflow ordering, security boundaries, or the default readable theme.
-- G9. **BOUNDED experiment:** Meta AI may be selected as the sole optional standby/replacement provider. Exactly four providers remain active, the original four remain the default, and existing four-seat workflow semantics do not expand to a five-provider run.
+- G9. **BOUNDED experiment:** DeepSeek may be selected as the sole optional standby/replacement provider. Exactly four providers remain active, the original four remain the default, and existing four-seat workflow semantics do not expand to a five-provider run.
 
 ### 1.1 Declared behavior improvements (the ONLY intentional deviations)
 1. **Status tri-state**: `ProviderState` replaces the original boolean `connected` (ARCH D5 #1).
@@ -34,7 +34,7 @@ Everything else must match the original extension's observable behavior. Any oth
 
 ### 1.2 Frozen capability boundary
 
-The shipped five-mode sequences, graph runtime, snapshots/replay, checkpoints, local sessions, diagnostics, preset catalog, focus layout, and local-file insertion form the compatibility boundary. Maintenance may repair data loss, crashes, inaccessible UI, or provider breakage. The provider catalog is fixed to the four original providers plus optional Meta AI, with exactly four active at a time. Maintenance must not introduce new workflow-pack formats, snapshot schemas, graph editing, telemetry, a sixth provider ID, or background services. The commemorative theme is presentation-only.
+The shipped five-mode sequences, graph runtime, snapshots/replay, checkpoints, local sessions, diagnostics, preset catalog, focus layout, and local-file insertion form the compatibility boundary. Maintenance may repair data loss, crashes, inaccessible UI, or provider breakage. The provider catalog is fixed to the four original providers plus DeepSeek standby, with exactly four active at a time. Maintenance must not introduce new workflow-pack formats, snapshot schemas, graph editing, telemetry, a sixth provider ID, or background services. The commemorative theme is presentation-only.
 
 ### Non-goals (v2.1)
 - No API-key mode. This is not a deferred option: zero-key web-session identity is the product core.
@@ -43,7 +43,7 @@ The shipped five-mode sequences, graph runtime, snapshots/replay, checkpoints, l
 - No split-tree drag-and-drop layout. The v2 RAM model is chip/side/center, not a tempo-term pane tree.
 - No remote Tauri IPC to provider origins. No local WebSocket server for provider pages.
 - No Developer ID/notarization or self-updater program in this frozen edition; macOS DMGs use an ad-hoc bundle signature as a minimum integrity requirement, and GitHub Releases remains the documented distribution channel.
-- No new provider IDs via adapters alone: **the provider set is fixed and code-defined** as `chatgpt|claude|gemini|grok|meta`; adding any sixth provider requires code changes (types, UI labels, seed adapter/profile dir) and a new owner-approved contract amendment.
+- No new provider IDs via adapters alone: **the provider set is fixed and code-defined** as `chatgpt|claude|gemini|grok|deepseek`; adding any sixth provider requires code changes (types, UI labels, seed adapter/profile dir) and a new owner-approved contract amendment.
 - No adapter signing in v2.0 (schema validation + repo-pinned HTTPS only; signing remains v2+).
 - No workflow graph editor or pack marketplace.
 - No embedded agent SDK/CLI runtime in this web-session edition. Any terminal-agent work belongs to a separate product and repository.
@@ -100,11 +100,11 @@ The snippets in this section are **ILLUSTRATIVE shape summaries** for implemente
 
 ### 4.1 SHIPPED types (current code)
 
-Current code (`shared/types.ts`) has five selectable providers (`chatgpt|claude|gemini|grok|meta`) but permits exactly four active providers at a time; `meta` is the default standby. `ProviderState` has no `presentation` field today. Current graph code (`src/workflow/graph/types.ts:8-18`) has no monotonic content `version` field.
+Current code (`shared/types.ts`) has five selectable providers (`chatgpt|claude|gemini|grok|deepseek`) but permits exactly four active providers at a time; `deepseek` is the default standby. `ProviderState` has no `presentation` field today. Current graph code (`src/workflow/graph/types.ts:8-18`) has no monotonic content `version` field.
 
 ```ts
 // shared/types.ts (SHIPPED current code summary)
-type AIProvider = 'chatgpt' | 'claude' | 'gemini' | 'grok' | 'meta';
+type AIProvider = 'chatgpt' | 'claude' | 'gemini' | 'grok' | 'deepseek';
 type ChatMode  = 'free' | 'debate' | 'consult' | 'coding' | 'roundtable';
 
 interface ProviderState {
@@ -117,7 +117,7 @@ interface ProviderState {
 }
 // Replaces the original's single boolean `connected` (improvement #1).
 // A provider is *sendable* iff it is in the active four-provider lineup and
-// webview=loaded && dom=ready && login=logged_in. For Meta AI, logged_in means
+// webview=loaded && dom=ready && login=logged_in. For DeepSeek, logged_in means
 // that a usable composer was detected; it is not proof that an account exists.
 // Visibility (show/hide) does NOT affect sendability.
 
@@ -349,25 +349,25 @@ The initial selectors came from `docs/study/multi-ai-chat.md` §2 + §7 (line-re
 
 (Exact selector strings for the "stop buttons subset" cells are enumerated in the study §2 line refs; implementer copies them verbatim from `refs/multi-ai-chat/src/content/<provider>.ts`.)
 
-### 5.2 Optional Meta AI standby adapter
+### 5.2 DeepSeek standby adapter
 
-Meta AI is code-defined and bundled, but it is experimental and is not part of the default active lineup or the §5.1 four-provider compatibility floor. Settings stores one `standbyProvider`; choosing any original provider as standby activates Meta AI in that provider's place. The app MUST keep exactly four active providers, close any webview that becomes standby, preserve every provider profile, and repair role assignments so a standby provider is never silently executed.
+DeepSeek is code-defined and bundled, and is not part of the default active lineup or the §5.1 four-provider compatibility floor. Settings stores one `standbyProvider`; choosing any original provider as standby activates DeepSeek in that provider's place. The app MUST keep exactly four active providers, close any webview that becomes standby, preserve every provider profile, and repair role assignments so a standby provider is never silently executed.
 
-| Field | meta |
+| Field | deepseek |
 |---|---|
-| schemaVersion / adapterVersion | `1` / `3` |
-| urls.app / urls.login | `https://www.meta.ai` / `https://www.meta.ai` |
-| urls.match | `www.meta.ai/*` · `meta.ai/*` |
-| urls.ssoMatch | `auth.meta.com/*` · `auth.meta.ai/*` · `www.facebook.com/*` · `m.facebook.com/*` · `facebook.com/*` · `www.instagram.com/*` · `instagram.com/*` |
-| inputSelectors | `input[aria-label="Ask Meta AI"]` · `textarea[aria-label="Ask Meta AI"]` · `textarea[data-ecto-composer-prehydration-input]` · `[contenteditable="true"][aria-label="Ask Meta AI"]` · `[contenteditable="true"][role="textbox"]` |
-| sendButtonSelectors | `[data-testid="composer-send-button"]` · `button[aria-label="Send"]` |
-| responseSelectors | `[data-message-item]:not([data-user-message])` · `[data-testid="assistant-message"]` |
-| loginDetectors | the enabled composer selectors above · `button[aria-label="Send"]` |
-| loggedOutDetectors | inert input/textarea variants · `[data-testid="login-button"]` |
-| thinking / stop | composer stop test id · `button[aria-label="Stop"]` |
-| inputStrategy / doneDelayMs | `default` / `5000` |
+| schemaVersion / adapterVersion | `2` / `1` |
+| urls.app / urls.login | `https://chat.deepseek.com` / `https://chat.deepseek.com/sign_in` |
+| urls.match | `chat.deepseek.com/*` |
+| urls.ssoMatch | `chat.deepseek.com/*` · `accounts.google.com/*` · `appleid.apple.com/*` · `challenges.cloudflare.com/*` |
+| inputSelectors | `textarea[placeholder*="Message DeepSeek" i]` · `textarea[placeholder*="DeepSeek" i]` · `textarea.ds-scroll-area` · `#chat-input` |
+| sendButtonSelectors | `div[role="button"][aria-label*="Send" i]` · `div.ds-icon-button[role="button"][aria-label*="Send" i]` · `.ds-send-button` |
+| responseSelectors | `.ds-markdown` · `.ds-message .ds-markdown` · `.ds-chat-message .ds-markdown` · `.markdown-body` |
+| loginDetectors | the composer selectors above · `.ds-send-button` |
+| loggedOutDetectors | login/sign-up button text detectors (Log in, Sign up, localized variants) · `a[href*="/sign_in"]` |
+| thinking / stop | `div[role="button"][aria-label*="Stop" i]` · `div.ds-icon-button[role="button"][aria-label*="Stop" i]` · `.ds-stop-button` |
+| inputStrategy / doneDelayMs | `default` / `6000` |
 
-Meta AI status is capability-based: a visible, editable, non-inert composer reports `login:'logged_in'` even when a login control or inert prehydration field is also present. An inert composer or login control reports `logged_out` only when no usable composer is found. This does not bypass login, regional availability, rate limits, or later provider-side gates; those remain live-smoke concerns and surface through normal provider-error diagnostics.
+DeepSeek status is capability-based: a visible, editable, non-inert composer reports `login:'logged_in'` even when a login control or inert prehydration field is also present. An inert composer or login control reports `logged_out` only when no usable composer is found. This does not bypass login, regional availability, rate limits, or later provider-side gates; those remain live-smoke concerns and surface through normal provider-error diagnostics.
 
 ## 6. Webview management (Rust, `webviews.rs`)
 
@@ -608,7 +608,7 @@ Desktop deviation from the original "open new tab" (equivalent outcome, document
 |---|---|---|
 | chatgpt / claude / grok | navigate `ai-<provider>` webview to `adapter.urls.login`, show + focus pane | - |
 | gemini | same attempt, but if Google embedded-login block is detected (login `blocked`) | banner + button → system browser via opener; user logs in in Chrome/Edge, then retries embedded (session cookie sometimes carries); **no cookie import, no UA spoofing** (ARCH D6/D6b) |
-| meta (only while active) | navigate to `https://www.meta.ai`, show + focus pane; an enabled guest composer is already usable and does not require this action | inert/login-gated composer stays `logged_out`; the app does not bypass or promise account-free access |
+| deepseek (only while active) | navigate `ai-deepseek` webview to `adapter.urls.login` (`https://chat.deepseek.com/sign_in`), show + focus pane | a usable composer reports `logged_in` even beside a login control; login stays in the DeepSeek pane (email, Google, or Apple) |
 
 SSO redirects during login stay in-webview per §6.3.
 
@@ -625,7 +625,7 @@ User sees the exact payload in a preview dialog and must confirm; then a prefill
 
 ## 11. Settings & persistence
 
-`<app-data>/settings.json` stores interface language, response-language preference, layout, provider selection, the single `standbyProvider` (default `meta`), adapter channel/base URL, portable/update-channel flags, snapshot opt-in/redaction settings, and `telemetry=none`. Exactly four of the five code-defined providers are active; changing standby swaps the old standby into the active lineup, retires the new standby's webview, and preserves both profile directories. The response-language preference defaults to `auto`: explicit output-language requests win, followed by the current question and established conversation language, with the resolved interface locale as the final fallback. Provider credentials are never stored there. A configured HackMD token is plaintext on this machine, as disclosed in Settings.
+`<app-data>/settings.json` stores interface language, response-language preference, layout, provider selection, the single `standbyProvider` (default `deepseek`), adapter channel/base URL, portable/update-channel flags, snapshot opt-in/redaction settings, and `telemetry=none`. Exactly four of the five code-defined providers are active; changing standby swaps the old standby into the active lineup, retires the new standby's webview, and preserves both profile directories. The response-language preference defaults to `auto`: explicit output-language requests win, followed by the current question and established conversation language, with the resolved interface locale as the final fallback. Provider credentials are never stored there. A configured HackMD token is plaintext on this machine, as disclosed in Settings.
 
 `<app-data>/webviews/<provider>/` contains isolated provider profiles. `<app-data>/adapters-cache/` contains last-known-good adapters. Local conversation sessions and minimum workflow checkpoints are bounded and stored locally.
 
@@ -671,7 +671,7 @@ Snapshot/replay/checkpoint persistence receives compatibility and data-loss fixe
 | Login expired | loggedOut/login detectors flip | chip → needs-login; free mode excludes; serial mode = preflight block or mid-run timeout UI (§9.5) |
 | Google blocks Gemini login | blocked-login DOM detected | banner + system-browser guidance (§10.1) |
 | Provider-side error UI (rate limit / refusal / verification) | response never appears; error-as-DONE (§8.3) | bubble shows `[Error: …]`; serial workflows surface timeout/retry/skip UI |
-| Meta AI guest/login gate | enabled composer vs inert composer/login control (§5.2) | enabled guest composer may be sendable without an account; an inert or later-gated composer remains logged out/error and is never bypassed |
+| DeepSeek login gate | enabled composer vs inert composer/login control (§5.2) | a usable composer reports logged in; an inert or later-gated composer remains logged out/error and is never bypassed |
 | Cloudflare challenge | challenge DOM detected, or a known Grok challenge title observed natively | pane surfaces webview for manual solve; bridge startup remains deferred; the native title observer may report Grok as blocked without page injection |
 | Workflow step stall | no chunk within step timeout | countdown UI → retry / skip / cancel (§9) |
 | Adapter fetch fails | reqwest error / validation fail | silent fallback to cache; toast on downgrade |
@@ -704,7 +704,7 @@ Snapshot/replay/checkpoint persistence receives compatibility and data-loss fixe
 - Capability/security tests: capability targets `webviews:["main"]` and omits `windows`/`remote`, production CSP preserves only required control-pane connections, `withGlobalTauri:false`, and provider webviews receive no Tauri capability.
 - Adapter Rust tests reject HTTPS credential/port/query tricks, provider-host expansion, and SSO path broadening while allowing selector/timing changes inside bundled URL scopes.
 - Agent source-contract tests validate the manifest/schema, entrypoint/package alignment, Skill-body parity, explicit invocation, JSON output, invalid-usage exit code, audit/dry-run non-mutation, current-run READY segmentation, and runner identity. CI executes them on Windows, macOS, and Linux; GUI observation remains a separate manual claim.
-- Optional-provider tests validate the five-provider catalog, exactly-four-active invariant, Meta-default standby migration, role/default-target repair after a standby swap, host-side denial of standby webviews, Meta adapter schema/selectors, and snapshot/replay compatibility. Event-log and debug-bundle tests MUST recognize provider id `meta`, label it `Meta AI`, retain its provider errors/status/adapter version, and expose it in provider filtering without recording prompt or response bodies.
+- Optional-provider tests validate the five-provider catalog, exactly-four-active invariant, DeepSeek-default standby migration, role/default-target repair after a standby swap, host-side denial of standby webviews, DeepSeek adapter schema/selectors, and snapshot/replay compatibility. Event-log and debug-bundle tests MUST recognize provider id `deepseek`, label it `DeepSeek`, retain its provider errors/status/adapter version, and expose it in provider filtering without recording prompt or response bodies.
 - Manual smoke checklist per milestone (docs/PLAN.md): create webviews, login persist across restart, send/receive on shipped providers, DPI 100/125/150%, mode runs, cancel/stop, hot-update, portable zip run, graph parity, snapshot replay, pack import/export, chip/side/center promotion, local-file insert.
 - Playwright-driven adapter smoke against live sites can run on CI cron; it must not require API keys.
 
@@ -715,9 +715,9 @@ Snapshot/replay/checkpoint persistence receives compatibility and data-loss fixe
 3. Adapter signing, Developer ID/notarization, and self-update are closed scope; ad-hoc macOS bundle signing is release integrity, not a new signing program.
 4. Durable snapshots stay opt-in; snapshot/replay/checkpoint behavior is compatibility-only and will not gain new schemas or UI.
 5. Terminal-agent work, if pursued, is a separate product and repository.
-6. The only final presentation work is the AI-Sister ensemble commemorative theme: its ensemble remains the original four characters, with one supplied Meta AI portrait for optional-provider identity surfaces.
+6. The only final presentation work is the AI-Sister ensemble commemorative theme: its ensemble remains the original four characters, with one supplied DeepSeek portrait for standby-provider identity surfaces.
 7. The repository-scoped Agent-Ready Source Release remains a narrow source-launch contract, not Docker, a package manager, daemon, embedded agent SDK, or host rollback system.
-8. The provider catalog is the original four plus Meta AI, with exactly four active at a time. Meta AI is experimental and defaults to standby; no five-provider simultaneous workflow is implied.
+8. The provider catalog is the original four plus DeepSeek, with exactly four active at a time. DeepSeek defaults to standby; no five-provider simultaneous workflow is implied.
 
 ## 16. Changelog
 

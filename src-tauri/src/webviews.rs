@@ -1079,11 +1079,7 @@ pub async fn provider_open(
     let window = app
         .get_window("main")
         .ok_or_else(|| "main window not found".to_string())?;
-    let app_data = app
-        .path()
-        .app_data_dir()
-        .map_err(|error| error.to_string())?;
-    let profile_dir = app_data.join("webviews").join(&provider);
+    let profile_dir = crate::data_paths::provider_profile_dir(&app, &provider)?;
     std::fs::create_dir_all(&profile_dir).map_err(|error| error.to_string())?;
     let url = adapter
         .urls

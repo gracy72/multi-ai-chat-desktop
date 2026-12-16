@@ -14,12 +14,13 @@ const LEGACY_MODE_ROLES: ModeRoleAssignments = {
   consult: { first: 'chatgpt', second: 'gemini', reviewer: 'claude', summary: 'gemini' },
   coding: { planner: 'gemini', reviewer: 'chatgpt', coder: 'claude', tester: 'chatgpt' },
   roundtable: { first: 'claude', second: 'gemini', third: 'chatgpt', fourth: 'claude' },
+  expertreview: { synthesis: 'gemini' },
 };
 
 describe('normalizeModeRoleAssignments', () => {
   it('uses every provider exactly once in each built-in four-role setup', () => {
     const expected = ['chatgpt', 'claude', 'gemini', 'grok'];
-    for (const roles of Object.values(DEFAULT_MODE_ROLE_ASSIGNMENTS)) {
+    for (const roles of Object.values(DEFAULT_MODE_ROLE_ASSIGNMENTS).filter((roles) => Object.keys(roles).length === 4)) {
       expect([...Object.values(roles)].sort()).toEqual(expected);
     }
   });
@@ -77,5 +78,19 @@ describe('defaultRolesForPreset with custom assignments', () => {
   it('brainstorm preset uses the roundtable assignment', () => {
     const custom = assignModeRole(DEFAULT_MODE_ROLE_ASSIGNMENTS, 'roundtable', 'first', 'grok');
     expect(defaultRolesForPreset('free', 'brainstorm', custom)).toMatchObject({ first: 'grok' });
+  });
+
+  it('expertreview preset uses the expertreview synthesis assignment', () => {
+    const custom = assignModeRole(DEFAULT_MODE_ROLE_ASSIGNMENTS, 'expertreview', 'synthesis', 'claude');
+    expect(defaultRolesForPreset('expertreview', undefined, custom)).toEqual({ synthesis: 'claude' });
+  });
+});
+
+describe('expertReviewExcluded settings', () => {
+  it('keeps only an active provider as the excluded reviewer', () => {
+    expect(normalizeSettings({}).expertReviewExcluded).toBeNull();
+    expect(normalizeSettings({ expertReviewExcluded: 'claude' }).expertReviewExcluded).toBe('claude');
+    expect(normalizeSettings({ expertReviewExcluded: 'deepseek' }).expertReviewExcluded).toBeNull();
+    expect(normalizeSettings({ expertReviewExcluded: 'bogus' }).expertReviewExcluded).toBeNull();
   });
 });

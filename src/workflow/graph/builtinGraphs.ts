@@ -3,6 +3,7 @@ import { brainstormGraph } from './brainstormGraph';
 import { codingGraph } from './codingGraph';
 import { consultGraph } from './consultGraph';
 import { debateGraph } from './debateGraph';
+import { expertReviewGraph } from './expertReviewGraph';
 import { freeGraph } from './freeGraph';
 import { roundtableGraph } from './roundtableGraph';
 import type { WorkflowGraph } from './types';
@@ -14,4 +15,5 @@ export const workflowGraphs: Record<WorkflowPresetId, WorkflowGraph> = {
   consult: consultGraph,
   coding: codingGraph,
   roundtable: roundtableGraph,
+  expertreview: expertReviewGraph,
 };

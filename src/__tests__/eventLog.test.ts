@@ -92,12 +92,12 @@ describe('event log reducer', () => {
     },
   );
 
-  it('filters mixed diagnostics to Meta AI events and sanitized copy text without changing the source log', () => {
+  it('filters mixed diagnostics to DeepSeek events and sanitized copy text without changing the source log', () => {
     const responseText = '[Error: Meta guest session reached a provider gate]';
     const event = eventFromBridgeMessage({
       v: 1,
       action: 'RESPONSE_DONE',
-      provider: 'meta',
+      provider: 'deepseek',
       payload: responseText,
       transport: 'pull',
     });
@@ -111,18 +111,18 @@ describe('event log reducer', () => {
         summary: `${provider}-only`,
       })),
       { ts: 200, kind: 'workflow-step', summary: 'global-only' },
-      { ts: 201, provider: 'meta', kind: 'provider-state', summary: 'Meta AI state: logged_out' },
+      { ts: 201, provider: 'deepseek', kind: 'provider-state', summary: 'DeepSeek state: logged_out' },
     ];
     const events = Object.freeze(appendEvent(mixedEvents, event!, { now: () => 234 }));
-    const filtered = filterEventLogByProvider(events, 'meta');
+    const filtered = filterEventLogByProvider(events, 'deepseek');
     const copied = formatEventLogText(filtered);
 
     expect(filtered).toEqual([events[5], events[6]]);
-    expect(filtered[1]).toMatchObject({ provider: 'meta', kind: 'response-error' });
-    expect(filtered[1].summary).toBe(`Meta AI response error (${responseText.length} chars)`);
-    expect(copied).toContain('[Meta AI]');
-    expect(copied).toContain('Meta AI state: logged_out');
-    expect(copied).toContain('Meta AI response error');
+    expect(filtered[1]).toMatchObject({ provider: 'deepseek', kind: 'response-error' });
+    expect(filtered[1].summary).toBe(`DeepSeek response error (${responseText.length} chars)`);
+    expect(copied).toContain('[DeepSeek]');
+    expect(copied).toContain('DeepSeek state: logged_out');
+    expect(copied).toContain('DeepSeek response error');
     for (const provider of otherProviders) expect(copied).not.toContain(`${provider}-only`);
     expect(copied).not.toContain('global-only');
     expect(copied).not.toContain(responseText);
@@ -204,7 +204,7 @@ describe('event log reducer', () => {
     const started = eventFromBridgeMessage({
       v: 1,
       action: 'STATUS_REPORT',
-      provider: 'meta',
+      provider: 'deepseek',
       bootId: 'boot-1',
       seq: 4,
       payload: { fill: 'start', fillChars: 21233, text: prompt, prompt, content: prompt },
@@ -213,15 +213,15 @@ describe('event log reducer', () => {
     const finished = eventFromBridgeMessage({
       v: 1,
       action: 'STATUS_REPORT',
-      provider: 'meta',
+      provider: 'deepseek',
       bootId: 'boot-1',
       seq: 5,
       payload: { fill: 'done', fillChars: 21233, fillMs: 73412, text: prompt, prompt },
       transport: 'title',
     });
 
-    expect(started?.summary).toBe('Meta AI composer fill started (21233 chars)');
-    expect(finished?.summary).toBe('Meta AI composer fill finished (21233 chars in 73412 ms)');
+    expect(started?.summary).toBe('DeepSeek composer fill started (21233 chars)');
+    expect(finished?.summary).toBe('DeepSeek composer fill finished (21233 chars in 73412 ms)');
     expect(started?.detail).toMatchObject({ fill: 'start', fillChars: 21233 });
     expect(started?.detail).not.toHaveProperty('fillMs');
     expect(finished?.detail).toMatchObject({ fill: 'done', fillChars: 21233, fillMs: 73412 });
@@ -230,8 +230,8 @@ describe('event log reducer', () => {
     recordEventLog(finished);
     expect(JSON.stringify(getEventLogSnapshot())).not.toContain(prompt);
     expect(getEventLogSnapshot().map((event) => event.summary)).toEqual([
-      'Meta AI composer fill started (21233 chars)',
-      'Meta AI composer fill finished (21233 chars in 73412 ms)',
+      'DeepSeek composer fill started (21233 chars)',
+      'DeepSeek composer fill finished (21233 chars in 73412 ms)',
     ]);
   });
 

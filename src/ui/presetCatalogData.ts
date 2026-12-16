@@ -80,6 +80,18 @@ export const PRESET_CATALOG: PresetCatalogEntry[] = [
     source: 'builtin',
   },
   {
+    id: 'expertreview',
+    graphId: 'expertreview',
+    displayNameKey: 'preset.expertreview.displayName',
+    metaKey: 'preset.expertreview.meta',
+    descriptionKey: 'preset.expertreview.description',
+    costLabelKey: 'preset.expertreview.costLabel',
+    requiredProviders: DEFAULT_REQUIRED_PROVIDERS,
+    estMinutes: 6,
+    ramHint: 'medium',
+    source: 'builtin',
+  },
+  {
     id: 'brainstorm',
     graphId: 'free',
     displayNameKey: 'preset.brainstorm.displayName',
@@ -107,5 +119,6 @@ export function defaultRolesForPreset(
   if (mode === 'debate') return { ...assignments.debate };
   if (mode === 'consult') return { ...assignments.consult };
   if (mode === 'coding') return { ...assignments.coding };
+  if (mode === 'expertreview') return { ...assignments.expertreview };
   return { ...assignments.roundtable };
 }

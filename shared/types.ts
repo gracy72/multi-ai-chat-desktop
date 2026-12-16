@@ -1,7 +1,7 @@
 // Portions adapted from teddashh/multi-ai-chat (MIT).
 // Extended for Multi-AI Chat Desktop per docs/SPEC.md v1.1.
 
-export type AIProvider = 'chatgpt' | 'claude' | 'gemini' | 'grok' | 'meta';
+export type AIProvider = 'chatgpt' | 'claude' | 'gemini' | 'grok' | 'deepseek';
 
 // Snapshot schema compatibility alias.
 export type AIProviderV2 = AIProvider;
@@ -12,7 +12,7 @@ export interface AIConnection {
   tabId?: number;
 }
 
-export type ChatMode = 'free' | 'debate' | 'consult' | 'coding' | 'roundtable';
+export type ChatMode = 'free' | 'debate' | 'consult' | 'coding' | 'roundtable' | 'expertreview';
 
 export type WorkflowPresetId = ChatMode | 'brainstorm';
 
@@ -44,7 +44,11 @@ export interface RoundtableRoles {
   fourth: AIProvider;
 }
 
-export type ModeRoles = DebateRoles | ConsultRoles | CodingRoles | RoundtableRoles;
+export interface ExpertReviewRoles {
+  synthesis: AIProvider;
+}
+
+export type ModeRoles = DebateRoles | ConsultRoles | CodingRoles | RoundtableRoles | ExpertReviewRoles;
 
 export interface ChatMessage {
   id: string;

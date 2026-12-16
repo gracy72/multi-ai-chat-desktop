@@ -1,9 +1,10 @@
-import type { AIProvider, CodingRoles, ConsultRoles, DebateRoles, RoundtableRoles } from '../../shared/types';
+import type { AIProvider, CodingRoles, ConsultRoles, DebateRoles, ExpertReviewRoles, RoundtableRoles } from '../../shared/types';
 import {
   AI_PROVIDERS,
   DEFAULT_CODING_ROLES,
   DEFAULT_CONSULT_ROLES,
   DEFAULT_DEBATE_ROLES,
+  DEFAULT_EXPERT_REVIEW_ROLES,
   DEFAULT_ROUNDTABLE_ROLES,
 } from '../../shared/constants';
 import type { I18nKey } from '../i18n/keys';
@@ -16,6 +17,7 @@ export interface ModeRoleAssignments {
   consult: ConsultRoles;
   coding: CodingRoles;
   roundtable: RoundtableRoles;
+  expertreview: ExpertReviewRoles;
 }
 
 export const DEFAULT_MODE_ROLE_ASSIGNMENTS: ModeRoleAssignments = {
@@ -23,11 +25,12 @@ export const DEFAULT_MODE_ROLE_ASSIGNMENTS: ModeRoleAssignments = {
   consult: { ...DEFAULT_CONSULT_ROLES },
   coding: { ...DEFAULT_CODING_ROLES },
   roundtable: { ...DEFAULT_ROUNDTABLE_ROLES },
+  expertreview: { ...DEFAULT_EXPERT_REVIEW_ROLES },
 };
 
 // v1.7-v1.8 duplicated one provider in each setup to keep Grok optional. This
 // table is consumed only by the versioned, one-time settings migration below.
-const LEGACY_THREE_PROVIDER_DEFAULTS: ModeRoleAssignments = {
+const LEGACY_THREE_PROVIDER_DEFAULTS: Partial<Record<keyof ModeRoleAssignments, Record<string, AIProvider>>> = {
   debate: { pro: 'chatgpt', con: 'claude', judge: 'gemini', summary: 'gemini' },
   consult: { first: 'chatgpt', second: 'gemini', reviewer: 'claude', summary: 'gemini' },
   coding: { planner: 'gemini', reviewer: 'chatgpt', coder: 'claude', tester: 'chatgpt' },
@@ -40,6 +43,7 @@ export const MODE_ROLE_FIELDS = {
   consult: ['first', 'second', 'reviewer', 'summary'],
   coding: ['planner', 'reviewer', 'coder', 'tester'],
   roundtable: ['first', 'second', 'third', 'fourth'],
+  expertreview: ['synthesis'],
 } as const satisfies Record<keyof ModeRoleAssignments, readonly string[]>;
 
 export const MODE_ROLE_MODE_LABEL_KEYS: Record<keyof ModeRoleAssignments, I18nKey> = {
@@ -47,6 +51,7 @@ export const MODE_ROLE_MODE_LABEL_KEYS: Record<keyof ModeRoleAssignments, I18nKe
   consult: 'preset.consult.displayName',
   coding: 'preset.coding.displayName',
   roundtable: 'preset.roundtable.displayName',
+  expertreview: 'preset.expertreview.displayName',
 };
 
 export const MODE_ROLE_LABEL_KEYS: Record<keyof ModeRoleAssignments, Record<string, I18nKey>> = {
@@ -73,6 +78,9 @@ export const MODE_ROLE_LABEL_KEYS: Record<keyof ModeRoleAssignments, Record<stri
     second: 'settings.modeRoles.roundtable.second',
     third: 'settings.modeRoles.roundtable.third',
     fourth: 'settings.modeRoles.roundtable.fourth',
+  },
+  expertreview: {
+    synthesis: 'settings.modeRoles.expertreview.synthesis',
   },
 };
 
@@ -114,7 +122,8 @@ export function migrateLegacyModeRoleAssignments(
   for (const mode of Object.keys(MODE_ROLE_FIELDS) as (keyof ModeRoleAssignments)[]) {
     if (!input[mode] || typeof input[mode] !== 'object') continue;
     const supplied = input[mode] as Record<string, unknown>;
-    const legacyDefaults = LEGACY_THREE_PROVIDER_DEFAULTS[mode] as unknown as Record<string, AIProvider>;
+    const legacyDefaults = LEGACY_THREE_PROVIDER_DEFAULTS[mode];
+    if (!legacyDefaults) continue;
     const isExactLegacyDefault = MODE_ROLE_FIELDS[mode].every((role) => supplied[role] === legacyDefaults[role]);
     if (isExactLegacyDefault) {
       output[mode] = { ...(fallback[mode] as unknown as Record<string, AIProvider>) };

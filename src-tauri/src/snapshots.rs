@@ -3,7 +3,7 @@ use std::time::SystemTime;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 const SNAPSHOT_RETENTION: usize = 50;
 
@@ -27,11 +27,7 @@ struct SnapshotFile {
 }
 
 pub(crate) fn snapshots_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app
-        .path()
-        .app_data_dir()
-        .map_err(|error| error.to_string())?
-        .join("snapshots"))
+    crate::data_paths::snapshots_dir(app)
 }
 
 #[tauri::command]

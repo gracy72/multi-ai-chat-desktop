@@ -372,8 +372,8 @@ describe('snapshot replay', () => {
     );
   });
 
-  it('uses the current four-provider lineup when Meta AI is active during replay', async () => {
-    const activeProviders: AIProvider[] = ['chatgpt', 'claude', 'gemini', 'meta'];
+  it('uses the current four-provider lineup when DeepSeek is active during replay', async () => {
+    const activeProviders: AIProvider[] = ['chatgpt', 'claude', 'gemini', 'deepseek'];
     vi.mocked(host.connections.get).mockResolvedValue([
       ...activeProviders.map((provider) => state(provider)),
       state('grok', false),
@@ -396,7 +396,7 @@ describe('snapshot replay', () => {
   });
 
   it('drops a historical free target that is now the standby provider', async () => {
-    const activeProviders: AIProvider[] = ['chatgpt', 'claude', 'gemini', 'meta'];
+    const activeProviders: AIProvider[] = ['chatgpt', 'claude', 'gemini', 'deepseek'];
     vi.mocked(host.connections.get).mockResolvedValue([
       ...activeProviders.map((provider) => state(provider)),
       state('grok'),
@@ -409,16 +409,16 @@ describe('snapshot replay', () => {
       steps: [
         step('chatgpt-answer', { provider: 'chatgpt' }),
         step('old-grok-answer', { provider: 'grok' }),
-        step('meta-answer', { provider: 'meta' }),
+        step('meta-answer', { provider: 'deepseek' }),
       ],
     });
 
     await expect(replaySnapshot({ snapshot }, { activeProviders })).resolves.toMatchObject({ ok: true });
 
-    expect(planReplay(snapshot).targets).toEqual(['chatgpt', 'grok', 'meta']);
+    expect(planReplay(snapshot).targets).toEqual(['chatgpt', 'grok', 'deepseek']);
     expect(executeGraph).toHaveBeenCalledWith(
       workflowGraphs.free,
-      { text: 'historical targets', roles: {}, targets: ['chatgpt', 'meta'] },
+      { text: 'historical targets', roles: {}, targets: ['chatgpt', 'deepseek'] },
       { onSnapshotComplete: undefined },
     );
   });
@@ -427,7 +427,7 @@ describe('snapshot replay', () => {
     const snapshot = buildSnapshot();
     const originalRoleMap = { ...snapshot.roleMap };
     await expect(replaySnapshot({ snapshot }, {
-      activeProviders: ['chatgpt', 'claude', 'gemini', 'meta'],
+      activeProviders: ['chatgpt', 'claude', 'gemini', 'deepseek'],
     })).resolves.toEqual({
       ok: false,
       blocked: 'preflight',
@@ -440,12 +440,12 @@ describe('snapshot replay', () => {
   });
 
   it.each(providers)('replays recorded Meta debate roles unchanged after replacing %s', async (standbyProvider) => {
-    const activeProviders = [...providers.filter((provider) => provider !== standbyProvider), 'meta' as const];
+    const activeProviders = [...providers.filter((provider) => provider !== standbyProvider), 'deepseek' as const];
     const roleMap = Object.fromEntries(Object.entries(DEFAULT_DEBATE_ROLES).map(([role, provider]) =>
-      [role, provider === standbyProvider ? 'meta' : provider],
+      [role, provider === standbyProvider ? 'deepseek' : provider],
     )) as Record<string, AIProvider>;
     const snapshot = buildSnapshot({ roleMap });
-    vi.mocked(host.connections.get).mockResolvedValue([...providers, 'meta' as const].map((provider) => state(provider)));
+    vi.mocked(host.connections.get).mockResolvedValue([...providers, 'deepseek' as const].map((provider) => state(provider)));
 
     await expect(replaySnapshot({ snapshot }, { activeProviders })).resolves.toMatchObject({ ok: true, plan: { roles: roleMap } });
 
@@ -457,7 +457,7 @@ describe('snapshot replay', () => {
     await expect(replaySnapshot({ snapshot }, { activeProviders: providers })).resolves.toEqual({
       ok: false,
       blocked: 'preflight',
-      preflight: { ok: false, unavailable: ['meta'], aliased: [] },
+      preflight: { ok: false, unavailable: ['deepseek'], aliased: [] },
     });
     expect(host.provider.send).not.toHaveBeenCalled();
     expect(planReplay(snapshot).roles).toEqual(roleMap);

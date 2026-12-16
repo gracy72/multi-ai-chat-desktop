@@ -35,6 +35,7 @@ export interface AppSettings {
   slotAssignment: SlotAssignment;
   modeRoles: ModeRoleAssignments;
   standbyProvider: AIProvider;
+  expertReviewExcluded: AIProvider | null;
   openProviders: AIProvider[];
   adapterBaseUrl: string;
   updaterChannel: string;
@@ -72,6 +73,7 @@ export function defaultSettings(): AppSettings {
     slotAssignment: { ...DEFAULT_SLOT_ASSIGNMENT },
     modeRoles: normalizeModeRoleAssignments(undefined),
     standbyProvider: DEFAULT_STANDBY_PROVIDER,
+    expertReviewExcluded: null,
     openProviders: [],
     adapterBaseUrl: '',
     updaterChannel: 'stable',
@@ -155,6 +157,11 @@ export function normalizeSettings(value: unknown): AppSettings {
     ? { ...(input.presentation as Record<string, unknown>), [normalizedStandbyProvider]: 'chip' }
     : input.presentation;
   const normalizedPresentation = normalizePresentation(presentationInput, standbyPresentation);
+  const rawExpertReviewExcluded = input.expertReviewExcluded;
+  const normalizedExpertReviewExcluded =
+    typeof rawExpertReviewExcluded === 'string' && activeProviders.includes(rawExpertReviewExcluded as AIProvider)
+      ? (rawExpertReviewExcluded as AIProvider)
+      : null;
 
   return {
     settingsSchemaVersion: SETTINGS_SCHEMA_VERSION,
@@ -168,6 +175,7 @@ export function normalizeSettings(value: unknown): AppSettings {
     slotAssignment: normalizeSlotAssignment(input.slotAssignment, defaults.slotAssignment),
     modeRoles: keepModeRolesWithinProviders(normalizedModeRoles, activeProviders),
     standbyProvider: normalizedStandbyProvider,
+    expertReviewExcluded: normalizedExpertReviewExcluded,
     openProviders: Array.from(new Set(providerList(input.openProviders))).filter((provider) => provider !== normalizedStandbyProvider),
     adapterBaseUrl: stringValue(input.adapterBaseUrl, defaults.adapterBaseUrl),
     updaterChannel: stringValue(input.updaterChannel, defaults.updaterChannel),

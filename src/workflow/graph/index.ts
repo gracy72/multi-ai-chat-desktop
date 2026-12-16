@@ -4,6 +4,7 @@ export { codingGraph } from './codingGraph';
 export { consultGraph } from './consultGraph';
 export { debateGraph } from './debateGraph';
 export { executeGraph } from './executor';
+export { expertReviewGraph } from './expertReviewGraph';
 export { freeGraph } from './freeGraph';
 export { preflightGraph, resolveGraphRoles, resolveRequiredRoles } from './preflight';
 export {

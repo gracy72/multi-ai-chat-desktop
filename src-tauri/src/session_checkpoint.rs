@@ -1,15 +1,11 @@
 use std::path::{Path, PathBuf};
 
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 const SESSION_CHECKPOINT_FILE: &str = "session-checkpoint.json";
 
 pub(crate) fn session_checkpoint_path(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(session_checkpoint_path_in_dir(
-        &app.path()
-            .app_data_dir()
-            .map_err(|error| error.to_string())?,
-    ))
+    crate::data_paths::session_checkpoint_path(app)
 }
 
 #[tauri::command]

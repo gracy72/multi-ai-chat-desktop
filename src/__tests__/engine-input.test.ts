@@ -27,11 +27,11 @@ const GROK_TEXTAREA_SELECTORS = [
   'textarea[aria-label="Ask Grok anything"]',
   '[data-testid="chat-input"] textarea',
 ] as const;
-const META_INPUT_SELECTOR = 'input[aria-label="Ask Meta AI"]';
+const META_INPUT_SELECTOR = 'input[aria-label="Ask DeepSeek"]';
 const META_TEXTAREA_SELECTOR = 'textarea[data-ecto-composer-prehydration-input]';
 const META_SEND_BUTTON_SELECTOR = '[data-testid="composer-send-button"]';
 const META_STOP_BUTTON_SELECTOR = '[data-testid="composer-stop-button"]';
-const META_INERT_INPUT_SELECTOR = '[inert] input[aria-label="Ask Meta AI"]';
+const META_INERT_INPUT_SELECTOR = '[inert] input[aria-label="Ask DeepSeek"]';
 const META_INERT_TEXTAREA_SELECTOR = '[inert] textarea[data-ecto-composer-prehydration-input]';
 
 type InputStrategyName = 'default' | 'prosemirror-paste' | 'quill-angular';
@@ -83,7 +83,7 @@ function grokAdapterWithoutTextarea(overrides: Partial<TestAdapter> = {}): Parti
 
 function metaAdapter(overrides: Partial<TestAdapter> = {}): Partial<TestAdapter> {
   return {
-    provider: 'meta',
+    provider: 'deepseek',
     inputSelectors: [META_INPUT_SELECTOR, META_TEXTAREA_SELECTOR],
     sendButtonSelectors: [META_SEND_BUTTON_SELECTOR, 'button[aria-label="Send"]'],
     responseSelectors: ['[data-message-item]:not([data-user-message])', '[data-testid="assistant-message"]'],
@@ -488,33 +488,33 @@ describe('injected engine input hardening', () => {
     expect(errorDone(env)).toBeUndefined();
   });
 
-  it('reports Meta AI logged out while its pre-login composer remains inert', async () => {
+  it('reports DeepSeek logged out while its pre-login composer remains inert', async () => {
     const env = createEnv({ inputKind: 'input' });
-    const inertComposerSelector = '[inert] input[aria-label="Ask Meta AI"]';
+    const inertComposerSelector = '[inert] input[aria-label="Ask DeepSeek"]';
     env.detectorElements.set(inertComposerSelector, [env.input]);
     const handler = await installEngine(env);
 
     dispatchAdapter(handler, {
-      provider: 'meta',
-      inputSelectors: ['input[aria-label="Ask Meta AI"]'],
-      loginDetectors: ['input[aria-label="Ask Meta AI"]'],
+      provider: 'deepseek',
+      inputSelectors: ['input[aria-label="Ask DeepSeek"]'],
+      loginDetectors: ['input[aria-label="Ask DeepSeek"]'],
       loggedOutDetectors: [inertComposerSelector, '[data-testid="login-button"]'],
     });
 
     expect(env.emitted.at(-1)).toEqual({
       v: 1,
       action: 'STATUS_REPORT',
-      provider: 'meta',
+      provider: 'deepseek',
       payload: { dom: 'ready', login: 'logged_out', thinking: false, bootId: 'boot1' },
     });
   });
 
-  it('injects and verifies Meta AI native input composers before clicking SEND', async () => {
+  it('injects and verifies DeepSeek native input composers before clicking SEND', async () => {
     vi.useFakeTimers();
     const env = createEnv({ inputKind: 'input' });
     const input = env.input as FakeInputElement;
-    input.setAttribute('aria-label', 'Ask Meta AI');
-    const prompt = '請用 Meta AI 比較 **A** 與 `B`。';
+    input.setAttribute('aria-label', 'Ask DeepSeek');
+    const prompt = '請用 DeepSeek 比較 **A** 與 `B`。';
     const inputEventValues: string[] = [];
     input.onDispatch = (event) => {
       if (event.type === 'input') inputEventValues.push(input.value);
@@ -527,9 +527,9 @@ describe('injected engine input hardening', () => {
       };
     }
     const handler = await installEngine(env);
-    dispatchAdapter(handler, { provider: 'meta' });
+    dispatchAdapter(handler, { provider: 'deepseek' });
 
-    send(handler, prompt, 'meta');
+    send(handler, prompt, 'deepseek');
     await flushMicrotasks();
 
     expect(input.value).toBe(prompt);
@@ -542,10 +542,10 @@ describe('injected engine input hardening', () => {
     expect(errorDone(env)).toBeUndefined();
   });
 
-  it('reports Meta AI logged in when a usable composer remains beside a visible login control', async () => {
+  it('reports DeepSeek logged in when a usable composer remains beside a visible login control', async () => {
     const env = createEnv({ inputKind: 'input' });
     const input = env.input as FakeInputElement;
-    input.setAttribute('aria-label', 'Ask Meta AI');
+    input.setAttribute('aria-label', 'Ask DeepSeek');
     const loginButton = new FakeElement(env.document, 'button', 'Log in');
     loginButton.setAttribute('data-testid', 'login-button');
     const inertPlaceholder = new FakeElement(env.document, 'textarea');
@@ -561,16 +561,16 @@ describe('injected engine input hardening', () => {
     expect(env.emitted.at(-1)).toEqual({
       v: 1,
       action: 'STATUS_REPORT',
-      provider: 'meta',
+      provider: 'deepseek',
       payload: { dom: 'ready', login: 'logged_in', thinking: false, bootId: 'boot1' },
     });
   });
 
-  it('reports Meta AI logged in for an enabled visible editable guest composer and sends through it', async () => {
+  it('reports DeepSeek logged in for an enabled visible editable guest composer and sends through it', async () => {
     vi.useFakeTimers();
     const env = createEnv({ inputKind: 'input' });
     const input = env.input as FakeInputElement;
-    input.setAttribute('aria-label', 'Ask Meta AI');
+    input.setAttribute('aria-label', 'Ask DeepSeek');
     env.detectorElements.set(META_INPUT_SELECTOR, [input]);
     env.detectorElements.set(META_SEND_BUTTON_SELECTOR, env.sendButton ? [env.sendButton] : []);
     const prompt = 'guest Meta composer should send';
@@ -587,11 +587,11 @@ describe('injected engine input hardening', () => {
     expect(env.emitted.at(-1)).toEqual({
       v: 1,
       action: 'STATUS_REPORT',
-      provider: 'meta',
+      provider: 'deepseek',
       payload: { dom: 'ready', login: 'logged_in', thinking: false, bootId: 'boot1' },
     });
 
-    send(handler, prompt, 'meta');
+    send(handler, prompt, 'deepseek');
     await flushMicrotasks();
     await vi.advanceTimersByTimeAsync(PRE_SEND_DELAY_MS + SEND_RETRY_DELAY_MS + 1);
 
@@ -600,7 +600,7 @@ describe('injected engine input hardening', () => {
     expect(errorDone(env)).toBeUndefined();
   });
 
-  it('reports Meta AI logged in for an enabled visible editable prehydration textarea', async () => {
+  it('reports DeepSeek logged in for an enabled visible editable prehydration textarea', async () => {
     const env = createEnv({ inputKind: 'textarea' });
     const textarea = env.input as FakeTextAreaElement;
     textarea.setAttribute('data-ecto-composer-prehydration-input', '');
@@ -612,7 +612,7 @@ describe('injected engine input hardening', () => {
     expect(env.emitted.at(-1)).toEqual({
       v: 1,
       action: 'STATUS_REPORT',
-      provider: 'meta',
+      provider: 'deepseek',
       payload: { dom: 'ready', login: 'logged_in', thinking: false, bootId: 'boot1' },
     });
   });
@@ -672,7 +672,7 @@ describe('injected engine input hardening', () => {
       vi.useFakeTimers();
       const env = createEnv({ inputKind: 'input' });
       const input = env.input as FakeInputElement;
-      input.setAttribute('aria-label', 'Ask Meta AI');
+      input.setAttribute('aria-label', 'Ask DeepSeek');
       gate(input, env);
       env.detectorElements.set(META_INPUT_SELECTOR, [input]);
       env.detectorElements.set(META_SEND_BUTTON_SELECTOR, env.sendButton ? [env.sendButton] : []);
@@ -683,25 +683,25 @@ describe('injected engine input hardening', () => {
       expect(env.emitted.at(-1)).toEqual({
         v: 1,
         action: 'STATUS_REPORT',
-        provider: 'meta',
+        provider: 'deepseek',
         payload: { dom: 'ready', login: 'logged_out', thinking: false, bootId: 'boot1' },
       });
 
-      send(handler, `must not use a ${kind} Meta composer`, 'meta');
+      send(handler, `must not use a ${kind} Meta composer`, 'deepseek');
       await vi.advanceTimersByTimeAsync(INPUT_SELECTOR_TIMEOUT_MS);
       await flushMicrotasks();
 
       expect(input.value).toBe('');
       expect(input.events).not.toContain('input');
       expect(env.sendButton?.clickCount).toBe(0);
-      expect(errorDone(env)?.payload).toBe('[Error: meta input element not found]');
+      expect(errorDone(env)?.payload).toBe('[Error: deepseek input element not found]');
     },
   );
 
   it('does not treat a Meta send button as guest-usable when the composer is gated', async () => {
     const env = createEnv({ inputKind: 'input' });
     const input = env.input as FakeInputElement;
-    input.setAttribute('aria-label', 'Ask Meta AI');
+    input.setAttribute('aria-label', 'Ask DeepSeek');
     input.disabled = true;
     input.setAttribute('disabled', '');
     env.detectorElements.set(META_INPUT_SELECTOR, [input]);
@@ -714,16 +714,16 @@ describe('injected engine input hardening', () => {
     expect(env.emitted.at(-1)).toEqual({
       v: 1,
       action: 'STATUS_REPORT',
-      provider: 'meta',
+      provider: 'deepseek',
       payload: { dom: 'ready', login: 'logged_out', thinking: false, bootId: 'boot1' },
     });
   });
 
-  it('reports Meta AI blocked for a challenge and refuses send without mutating the composer', async () => {
+  it('reports DeepSeek blocked for a challenge and refuses send without mutating the composer', async () => {
     vi.useFakeTimers();
     const env = createEnv({ inputKind: 'input' });
     const input = env.input as FakeInputElement;
-    input.setAttribute('aria-label', 'Ask Meta AI');
+    input.setAttribute('aria-label', 'Ask DeepSeek');
     env.detectorElements.set(META_INPUT_SELECTOR, [input]);
     env.cloudflareChallenge = true;
     const handler = await installEngine(env);
@@ -733,40 +733,40 @@ describe('injected engine input hardening', () => {
     expect(env.emitted.at(-1)).toEqual({
       v: 1,
       action: 'STATUS_REPORT',
-      provider: 'meta',
+      provider: 'deepseek',
       payload: { dom: 'ready', login: 'blocked', thinking: false, bootId: 'boot1' },
     });
 
-    send(handler, 'must not land on a blocked Meta composer', 'meta');
+    send(handler, 'must not land on a blocked Meta composer', 'deepseek');
     await vi.advanceTimersByTimeAsync(PRE_SEND_DELAY_MS + SEND_RETRY_DELAY_MS);
 
     expect(input.value).toBe('');
     expect(env.sendButton?.clickCount).toBe(0);
-    expect(errorDone(env)?.payload).toBe('[Error: meta security challenge is active]');
+    expect(errorDone(env)?.payload).toBe('[Error: deepseek security challenge is active]');
   });
 
   it('does not treat a Meta stop control as proof of an editable composer', async () => {
     const env = createEnv({ inputKind: 'input' });
     const input = env.input as FakeInputElement;
-    input.setAttribute('aria-label', 'Ask Meta AI');
+    input.setAttribute('aria-label', 'Ask DeepSeek');
     env.detectorElements.set(META_INPUT_SELECTOR, [input]);
     const handler = await installEngine(env);
     dispatchAdapter(handler, metaAdapter());
 
     expect(env.emitted.at(-1)).toMatchObject({
       action: 'STATUS_REPORT',
-      provider: 'meta',
+      provider: 'deepseek',
       payload: { login: 'logged_in', thinking: false },
     });
 
     env.detectorElements.set(META_INPUT_SELECTOR, []);
     env.detectorElements.set(META_STOP_BUTTON_SELECTOR, [new FakeElement(env.document, 'button')]);
-    handler({ v: 1, action: 'CHECK_STATUS', provider: 'meta' } as BridgeMessage);
+    handler({ v: 1, action: 'CHECK_STATUS', provider: 'deepseek' } as BridgeMessage);
 
     expect(env.emitted.at(-1)).toEqual({
       v: 1,
       action: 'STATUS_REPORT',
-      provider: 'meta',
+      provider: 'deepseek',
       payload: { dom: 'ready', login: 'logged_out', thinking: true, bootId: 'boot1' },
     });
   });
@@ -780,7 +780,7 @@ describe('injected engine input hardening', () => {
     const handler = await installEngine(env);
     dispatchAdapter(handler, metaAdapter());
 
-    send(handler, 'draft before composer locks', 'meta');
+    send(handler, 'draft before composer locks', 'deepseek');
     await flushMicrotasks();
     expect(input.value).toBe('draft before composer locks');
     input.readOnly = true;
@@ -788,21 +788,21 @@ describe('injected engine input hardening', () => {
 
     expect(env.sendButton?.clickCount).toBe(0);
     expect(keyEventCount(input)).toBe(0);
-    expect(errorDone(env)?.payload).toBe('[Error: meta input disappeared before send]');
+    expect(errorDone(env)?.payload).toBe('[Error: deepseek input disappeared before send]');
   });
 
-  it('clicks Meta AI stop when the host stops the provider', async () => {
+  it('clicks DeepSeek stop when the host stops the provider', async () => {
     vi.useFakeTimers();
     const env = createEnv({ inputKind: 'input' });
     const input = env.input as FakeInputElement;
-    input.setAttribute('aria-label', 'Ask Meta AI');
+    input.setAttribute('aria-label', 'Ask DeepSeek');
     env.detectorElements.set(META_INPUT_SELECTOR, [input]);
     const stopButton = new FakeElement(env.document, 'button');
     env.detectorElements.set(META_STOP_BUTTON_SELECTOR, [stopButton]);
     const handler = await installEngine(env);
     dispatchAdapter(handler, metaAdapter());
 
-    send(handler, 'long-running Meta request', 'meta');
+    send(handler, 'long-running Meta request', 'deepseek');
     await flushMicrotasks();
     const engine = (window as unknown as { __MAC_ENGINE__?: { stop?: () => void } }).__MAC_ENGINE__;
     engine?.stop?.();
@@ -3407,9 +3407,9 @@ describe('injected engine input hardening', () => {
     const env = createEnv({ inputKind: 'textarea' });
     const prompt = `UNIQUE_PROMPT_TOKEN ${'x'.repeat(5000)}`;
     const handler = await installEngine(env);
-    dispatchAdapter(handler, { provider: 'meta', inputSelectors: ['#editor'], inputStrategy: 'default' });
+    dispatchAdapter(handler, { provider: 'deepseek', inputSelectors: ['#editor'], inputStrategy: 'default' });
 
-    send(handler, prompt, 'meta');
+    send(handler, prompt, 'deepseek');
     for (let step = 0; step < 8; step += 1) await flushMicrotasks();
 
     expect(env.titleEmits).toEqual([
@@ -3437,7 +3437,7 @@ describe('injected engine input hardening', () => {
     const env = createEnv({ inputKind: 'contenteditable' });
     const prompt = 'UNIQUE_PROMPT_TOKEN';
     const handler = await installEngine(env);
-    dispatchAdapter(handler, { provider: 'meta', inputSelectors: ['#editor'], inputStrategy: 'default' });
+    dispatchAdapter(handler, { provider: 'deepseek', inputSelectors: ['#editor'], inputStrategy: 'default' });
     // The real bridge applies the frame on titleEmitChain's next microtask, not in the caller.
     const bridge = macBridge();
     const record = bridge.emitTitle.bind(bridge);
@@ -3454,7 +3454,7 @@ describe('injected engine input hardening', () => {
       throw new Error('wedged in execCommand');
     };
 
-    send(handler, prompt, 'meta');
+    send(handler, prompt, 'deepseek');
     await flushMicrotasks();
 
     expect(titleEmitsAtMutation).toEqual([
@@ -3556,7 +3556,7 @@ describe('injected engine input hardening', () => {
     const env = createEnv({ inputKind: 'contenteditable' });
     const prompt = 'UNIQUE_PROMPT_TOKEN must not land';
     const handler = await installEngine(env);
-    dispatchAdapter(handler, { provider: 'meta', inputSelectors: ['#editor'], inputStrategy: 'default' });
+    dispatchAdapter(handler, { provider: 'deepseek', inputSelectors: ['#editor'], inputStrategy: 'default' });
     const bridge = macBridge();
     const record = bridge.emitTitle.bind(bridge);
     bridge.emitTitle = (action, payload, options) => {
@@ -3572,7 +3572,7 @@ describe('injected engine input hardening', () => {
       execCommandRan = true;
     };
 
-    send(handler, prompt, 'meta');
+    send(handler, prompt, 'deepseek');
     await flushMicrotasks();
     await vi.advanceTimersByTimeAsync(PRE_SEND_DELAY_MS);
 
@@ -3580,7 +3580,7 @@ describe('injected engine input hardening', () => {
     expect(env.input.textContent).toBe('');
     expect(
       env.emitted.filter(
-        (message) => message.action === 'RESPONSE_DONE' && message.payload === '[Error: meta security challenge is active]',
+        (message) => message.action === 'RESPONSE_DONE' && message.payload === '[Error: deepseek security challenge is active]',
       ),
     ).toHaveLength(1);
     expect(env.titleEmits).toEqual([

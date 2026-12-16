@@ -45,7 +45,7 @@ describe('i18n dictionaries', () => {
   });
 
   it('keeps Traditional Chinese mode names aligned with the shipped constants', () => {
-    for (const mode of ['free', 'debate', 'consult', 'coding', 'roundtable'] as const) {
+    for (const mode of ['free', 'debate', 'consult', 'coding', 'roundtable', 'expertreview'] as const) {
       expect(zhTW[`mode.${mode}.name`]).toBe(CHAT_MODES[mode].name);
     }
   });

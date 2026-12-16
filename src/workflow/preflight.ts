@@ -3,6 +3,7 @@ import {
   DEFAULT_CODING_ROLES,
   DEFAULT_CONSULT_ROLES,
   DEFAULT_DEBATE_ROLES,
+  DEFAULT_EXPERT_REVIEW_ROLES,
   DEFAULT_ROUNDTABLE_ROLES,
 } from '../../shared/constants';
 import { host } from '../host';
@@ -34,7 +35,14 @@ function resolveRoles(mode: Exclude<ChatMode, 'free'>, roles?: ModeRoles): ModeR
   if (mode === 'debate') return DEFAULT_DEBATE_ROLES;
   if (mode === 'consult') return DEFAULT_CONSULT_ROLES;
   if (mode === 'coding') return DEFAULT_CODING_ROLES;
+  if (mode === 'expertreview') return DEFAULT_EXPERT_REVIEW_ROLES;
   return DEFAULT_ROUNDTABLE_ROLES;
+}
+
+export async function unavailableProviders(providers: readonly AIProvider[]): Promise<AIProvider[]> {
+  const snapshot = await host.connections.get();
+  const byProvider = new Map<AIProvider, ProviderState>(snapshot.map((state) => [state.provider, state]));
+  return [...new Set(providers.filter((provider) => !isSendable(byProvider.get(provider) ?? missingState(provider))))];
 }
 
 function parallelAliases(mode: Exclude<ChatMode, 'free'>, roles: ModeRoles): AIProvider[] {

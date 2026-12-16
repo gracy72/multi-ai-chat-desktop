@@ -90,50 +90,58 @@ const expected = {
     thinkingDetectors: ['button[data-testid="chat-stop"]', 'button[aria-label="Stop"]', 'button[aria-label="Stop generating"]', 'button[aria-label="Stop response"]', '[data-streaming="true"]', { selector: '.thinking-container', textIncludes: 'Thinking', textExcludes: 'Thought for' }],
     stopButtonSelectors: ['button[data-testid="chat-stop"]', 'button[aria-label="Stop"]', 'button[aria-label="Stop generating"]', 'button[aria-label="Stop response"]'],
   },
-  meta: {
-    schemaVersion: 1,
-    adapterVersion: 3,
+  deepseek: {
+    schemaVersion: 2,
+    adapterVersion: 1,
     urls: {
-      app: 'https://www.meta.ai',
-      login: 'https://www.meta.ai',
-      match: ['www.meta.ai/*', 'meta.ai/*'],
-      ssoMatch: [
-        'auth.meta.com/*',
-        'auth.meta.ai/*',
-        'www.facebook.com/*',
-        'm.facebook.com/*',
-        'facebook.com/*',
-        'www.instagram.com/*',
-        'instagram.com/*',
-      ],
+      app: 'https://chat.deepseek.com',
+      login: 'https://chat.deepseek.com/sign_in',
+      match: ['chat.deepseek.com/*'],
+      ssoMatch: ['chat.deepseek.com/*', 'accounts.google.com/*', 'appleid.apple.com/*', 'challenges.cloudflare.com/*'],
     },
     inputStrategy: 'default',
-    doneDelayMs: 5000,
+    doneDelayMs: 6000,
     chunkDebounceMs: 600,
     inputSelectors: [
-      'input[aria-label="Ask Meta AI"]',
-      'textarea[aria-label="Ask Meta AI"]',
-      'textarea[data-ecto-composer-prehydration-input]',
-      '[contenteditable="true"][aria-label="Ask Meta AI"]',
-      '[contenteditable="true"][role="textbox"]',
+      'textarea[placeholder*="Message DeepSeek" i]',
+      'textarea[placeholder*="DeepSeek" i]',
+      'textarea.ds-scroll-area',
+      '#chat-input',
     ],
-    sendButtonSelectors: ['[data-testid="composer-send-button"]', 'button[aria-label="Send"]'],
-    responseSelectors: ['[data-message-item]:not([data-user-message])', '[data-testid="assistant-message"]'],
+    sendButtonSelectors: [
+      'div[role="button"][aria-label*="Send" i]',
+      'div.ds-icon-button[role="button"][aria-label*="Send" i]',
+      '.ds-send-button',
+    ],
+    responseSelectors: ['.ds-markdown', '.ds-message .ds-markdown', '.ds-chat-message .ds-markdown', '.markdown-body'],
     loginDetectors: [
-      'input[aria-label="Ask Meta AI"]',
-      'textarea[aria-label="Ask Meta AI"]',
-      'textarea[data-ecto-composer-prehydration-input]',
-      '[contenteditable="true"][aria-label="Ask Meta AI"]',
-      '[contenteditable="true"][role="textbox"]',
-      'button[aria-label="Send"]',
+      'textarea[placeholder*="Message DeepSeek" i]',
+      'textarea[placeholder*="DeepSeek" i]',
+      'textarea.ds-scroll-area',
+      '#chat-input',
+      '.ds-send-button',
     ],
     loggedOutDetectors: [
-      '[inert] input[aria-label="Ask Meta AI"]',
-      '[inert] textarea[data-ecto-composer-prehydration-input]',
-      '[data-testid="login-button"]',
+      { selector: 'button', textIncludes: 'Log in' },
+      { selector: 'button', textIncludes: 'Sign up' },
+      { selector: 'button', textIncludes: '登录' },
+      { selector: 'button', textIncludes: '注册' },
+      { selector: 'button', textIncludes: '登入' },
+      { selector: 'button', textIncludes: '註冊' },
+      { selector: 'button', textIncludes: 'ログイン' },
+      { selector: 'button', textIncludes: 'Anmelden' },
+      'a[href*="/sign_in"]',
     ],
-    thinkingDetectors: ['[data-testid="composer-stop-button"]', 'button[aria-label="Stop"]'],
-    stopButtonSelectors: ['[data-testid="composer-stop-button"]', 'button[aria-label="Stop"]'],
+    thinkingDetectors: [
+      'div[role="button"][aria-label*="Stop" i]',
+      'div.ds-icon-button[role="button"][aria-label*="Stop" i]',
+      '.ds-stop-button',
+    ],
+    stopButtonSelectors: [
+      'div[role="button"][aria-label*="Stop" i]',
+      'div.ds-icon-button[role="button"][aria-label*="Stop" i]',
+      '.ds-stop-button',
+    ],
   },
 };
 
@@ -181,42 +189,38 @@ if (validate({ ...grokAdapter, loggedOutDetectors: [{ selector: 'button', textIn
   throw new Error('schema unexpectedly accepted an empty detector text filter');
 }
 
-// Meta app surface stays on meta.ai. Facebook/Instagram are SSO-only so a live Log in
-// redirect stays in the isolated Meta profile instead of the system browser.
-const metaAdapter = JSON.parse(await readFile(path.join(adapterDir, 'meta.json'), 'utf8'));
-assertEqual(metaAdapter.urls.match, ['www.meta.ai/*', 'meta.ai/*'], 'meta.initialSeed.appScopes');
+// DeepSeek seed guard: keep the bundled adapter pinned to the reviewed seed so a silent
+// upstream-driven edit cannot widen the app or SSO surface. SSO hosts (Google, Apple,
+// Cloudflare challenge) stay SSO-only and never become app hosts.
+const deepseekAdapter = JSON.parse(await readFile(path.join(adapterDir, 'deepseek.json'), 'utf8'));
+assertEqual(deepseekAdapter.urls.app, 'https://chat.deepseek.com', 'deepseek.initialSeed.app');
+assertEqual(deepseekAdapter.urls.login, 'https://chat.deepseek.com/sign_in', 'deepseek.initialSeed.login');
+assertEqual(deepseekAdapter.urls.match, ['chat.deepseek.com/*'], 'deepseek.initialSeed.appScopes');
 assertEqual(
-  metaAdapter.urls.ssoMatch,
-  [
-    'auth.meta.com/*',
-    'auth.meta.ai/*',
-    'www.facebook.com/*',
-    'm.facebook.com/*',
-    'facebook.com/*',
-    'www.instagram.com/*',
-    'instagram.com/*',
-  ],
-  'meta.initialSeed.ssoScopes',
+  deepseekAdapter.urls.ssoMatch,
+  ['chat.deepseek.com/*', 'accounts.google.com/*', 'appleid.apple.com/*', 'challenges.cloudflare.com/*'],
+  'deepseek.initialSeed.ssoScopes',
 );
 assertEqual(
-  metaAdapter.responseSelectors,
-  ['[data-message-item]:not([data-user-message])', '[data-testid="assistant-message"]'],
-  'meta.initialSeed.responseSelectors',
+  deepseekAdapter.responseSelectors,
+  ['.ds-markdown', '.ds-message .ds-markdown', '.ds-chat-message .ds-markdown', '.markdown-body'],
+  'deepseek.initialSeed.responseSelectors',
 );
 assertEqual(
-  metaAdapter.thinkingDetectors,
-  ['[data-testid="composer-stop-button"]', 'button[aria-label="Stop"]'],
-  'meta.initialSeed.thinkingDetectors',
+  deepseekAdapter.thinkingDetectors,
+  ['div[role="button"][aria-label*="Stop" i]', 'div.ds-icon-button[role="button"][aria-label*="Stop" i]', '.ds-stop-button'],
+  'deepseek.initialSeed.thinkingDetectors',
 );
 assertEqual(
-  metaAdapter.stopButtonSelectors,
-  ['[data-testid="composer-stop-button"]', 'button[aria-label="Stop"]'],
-  'meta.initialSeed.stopButtonSelectors',
+  deepseekAdapter.stopButtonSelectors,
+  ['div[role="button"][aria-label*="Stop" i]', 'div.ds-icon-button[role="button"][aria-label*="Stop" i]', '.ds-stop-button'],
+  'deepseek.initialSeed.stopButtonSelectors',
 );
 assertEqual(
-  metaAdapter.timing,
-  { doneDelayMs: 5000, chunkDebounceMs: 600, statusIntervalMs: 10000, backupPollMs: 3000 },
-  'meta.initialSeed.timing',
+  deepseekAdapter.timing,
+  { doneDelayMs: 6000, chunkDebounceMs: 600, statusIntervalMs: 10000, backupPollMs: 3000 },
+  'deepseek.initialSeed.timing',
 );
+
 
 console.log('Adapter schema and bundled seed checks passed.');

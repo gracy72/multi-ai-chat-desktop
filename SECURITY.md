@@ -32,7 +32,7 @@ This is a feature-frozen, best-effort open-source project and does not promise a
 - Only the bundled local `main` control webview receives the app command capability. Rust commands also verify the calling control webview.
 - The bundled control UI uses a production Content Security Policy. Development keeps CSP disabled for the local Vite server.
 - Remote adapter updates are data-only JSON. They may update selectors, approved input/send strategies, and timing, but cannot expand the bundled provider, login, match, or SSO URL scopes.
-- Provider cookies and profiles stay in the local app-data directory. The project has no conversation server, telemetry endpoint, or account backend.
+- Provider cookies and profiles stay in the local app-data directory. In portable mode (a `PORTABLE` marker file next to the executable) they live in `profiles/<provider>/` beside the executable, and settings, snapshots, and adapter cache live in `settings/`, `conversations/`, and `adapters/`. The `profiles/` folder contains live sign-in credentials: never share, upload, or commit it. The project has no conversation server, telemetry endpoint, or account backend.
 - Debug bundles and Markdown exports are created only after explicit user action. The adapter diagnostic report excludes page text, input values, cookies, storage, query strings, and fragments.
 
 Provider account security, provider service availability, provider terms, browser-engine vulnerabilities, and a compromised local machine remain outside this application's security boundary.
