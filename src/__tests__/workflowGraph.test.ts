@@ -302,16 +302,16 @@ describe('workflow graph foundation', () => {
     expect(PROMPTS.expertreview.reassess('q', 'Claude', 'A', 'B')).toContain('phase 4 of 5');
     expect(PROMPTS.expertreview.report('q', 'A', 'B', 'C', 'D', 'Claude', '')).toContain('phase 5 of 5');
     const context = { graph: expertReviewGraph, provider: 'claude' as const, targets: [...providers], locale: 'en' as const };
-    expect(promptBuilders['expertreview.analysis'](['q', 'Claude'], context)).toBe(
+    expect(promptBuilders['expertreview.analysis'](['q'], context)).toBe(
       PROMPTS.expertreview.analysis('q', 'Claude'),
     );
-    expect(promptBuilders['expertreview.review'](['q', 'Claude', 'A'], context)).toBe(
+    expect(promptBuilders['expertreview.review'](['q', 'A'], context)).toBe(
       PROMPTS.expertreview.review('q', 'Claude', 'A'),
     );
-    expect(promptBuilders['expertreview.rebuttal'](['q', 'Claude', 'A'], context)).toBe(
+    expect(promptBuilders['expertreview.rebuttal'](['q', 'A'], context)).toBe(
       PROMPTS.expertreview.rebuttal('q', 'Claude', 'A'),
     );
-    expect(promptBuilders['expertreview.reassess'](['q', 'Claude', 'A', 'B'], context)).toBe(
+    expect(promptBuilders['expertreview.reassess'](['q', 'A', 'B'], context)).toBe(
       PROMPTS.expertreview.reassess('q', 'Claude', 'A', 'B'),
     );
     expect(promptBuilders['expertreview.report'](['q', 'A', 'B', 'C', 'D', 'Grok'], context)).toBe(

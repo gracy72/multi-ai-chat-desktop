@@ -89,7 +89,7 @@ describe('FocusPane provider header', () => {
     expect(renderHeader('logged_in')).not.toContain('Login');
   });
 
-  it('explains Meta email/mobile login limits without gating a usable guest composer', () => {
+  it('explains DeepSeek sign-in guidance without gating a usable guest composer', () => {
     const renderMeta = (login: ProviderState['login']) => renderFocusPane({
       centeredProvider: 'deepseek',
       activeProviders: ['chatgpt', 'claude', 'gemini', 'deepseek'],
@@ -99,14 +99,14 @@ describe('FocusPane provider header', () => {
 
     for (const login of ['logged_out', 'blocked'] as const) {
       const html = renderMeta(login);
-      expect(html).toContain('Complete guest, email/mobile, or Facebook/Instagram sign-in in this window');
+      expect(html).toContain('Complete sign-in (email, Google or Apple) in this DeepSeek window');
       expect(html).toContain('A login in another browser cannot return here');
     }
-    expect(renderMeta('logged_in')).not.toContain('Use guest chat or email/mobile login');
-    expect(renderHeader('logged_out')).not.toContain('Use guest chat or email/mobile login');
+    expect(renderMeta('logged_in')).not.toContain('Complete sign-in (email, Google or Apple)');
+    expect(renderHeader('logged_out')).not.toContain('Complete sign-in (email, Google or Apple)');
   });
 
-  it.each(['text', 'native'] as const)('keeps translated Meta login guidance outside the webview bounds in %s view', (centerSurface) => {
+  it.each(['text', 'native'] as const)('keeps translated DeepSeek login guidance outside the webview bounds in %s view', (centerSurface) => {
     for (const language of ['en', 'zh-TW', 'ja', 'de'] as const) {
       const guidance = renderToStaticMarkup(<>{t('provider.deepseekLoginGuidance', language)}</>);
       const loginLabel = renderToStaticMarkup(<>{t('provider.login', language)}</>);
